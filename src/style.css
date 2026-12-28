@@ -11,6 +11,8 @@
 }
 /* iOS 26 размывает полосу под строкой состояния — верх скина опускаем из-под неё */
 .ios-app { --safe-top: calc(env(safe-area-inset-top, 0px) + 24px); }
+/* под окном уже есть пустая полоса — второй отступ снизу не нужен */
+.short-window { --safe-bottom: 0px; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--screen); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font: 15px/1.3 var(--sans); color: var(--text); touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }

@@ -26,21 +26,18 @@ if (!demo) {
   void navigator.storage?.persist?.()
 }
 
-// Приложение с экрана «Домой» на iPhone: iOS сообщает высоту меньше экрана ровно на строку состояния,
-// и снизу остаётся пустая полоса. Рисуем на весь экран
+// Приложение с экрана «Домой» на iPhone: окно ниже экрана ровно на строку состояния, а всё, что за его
+// границей, iOS срезает. Рисуем только в окне; полоса под ним заменяет отступ под индикатор «Домой»
 const iosApp = (navigator as { standalone?: boolean }).standalone === true
-function fullHeight() {
-  const missing = screen.height - innerHeight
-  return iosApp && innerWidth === screen.width && missing > 0 && missing < 70 ? screen.height : innerHeight
-}
 document.documentElement.classList.toggle('ios-app', iosApp)
 
 // видимая часть экрана без клавиатуры — по ней встают окна
 const viewport = window.visualViewport
 function fitViewport() {
   const style = document.documentElement.style
-  const full = fullHeight(), visible = viewport?.height ?? innerHeight
-  const keyboard = innerHeight - visible > 80
+  const full = innerHeight, visible = viewport?.height ?? full, missing = screen.height - full
+  const keyboard = full - visible > 80
+  document.documentElement.classList.toggle('short-window', iosApp && innerWidth === screen.width && missing > 20 && missing < 70)
   style.setProperty('--k', String(Math.min(document.documentElement.clientWidth, 480) / 1200))
   style.setProperty('--screen-height', `${full}px`)
   style.setProperty('--vv-height', `${keyboard ? visible : full}px`)
