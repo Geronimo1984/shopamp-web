@@ -5,8 +5,8 @@
 }
 [data-skin=sims] .press { transition: transform .22s cubic-bezier(.3, 1.8, .6, 1), filter .1s; }
 [data-skin=sims] .press:active { transform: scale(.93); filter: brightness(.92); transition-duration: .06s; }
-.sims { position: relative; height: 100%; padding-top: var(--safe-top); font: 700 12px/1.25 var(--sans); color: var(--ink); background: #003062; }
-.sims-page { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 8px calc(30px + var(--safe-bottom)); }
+.sims { position: relative; height: 100%; font: 700 12px/1.25 var(--sans); color: var(--ink); background: #003062; }
+.sims-page { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 1px calc(30px + var(--safe-bottom)); }
 .sims-page > * { flex: none; }
 .sims h1, .sims h2:not(.section), .sims .pod-title > b { font: 700 15px/1.2 Arial, sans-serif; color: #fff; text-shadow: 1px 1px 0 #10285C; }
 .sims .center { text-align: center; }

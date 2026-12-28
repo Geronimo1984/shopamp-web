@@ -34,7 +34,7 @@ export function SimsSkin() {
   ]
   return (
     <main class="sims">
-      <div class="sims-page page-scroll">
+      <div class="sims-page page-scroll full-page">
         <nav class="sims-nav">{tiles.map(([n, width, title, anchor, run], i) => (
           <button type="button" key={n} data-anchor={anchor} style={{ flex: `${width} 0 0`, '--delay': `${i * 0.32}s` } as CSSProperties} onClick={() => { haptic(); run() }}>
             <span class="tile-picture"><img src={`./sims/nav${n}.webp`} alt="" /><i class="tile-glow" /><img class="tile-icon" src={`./sims/nav${n}_icon.webp`} alt="" /><Icon name="sparkle" size={12} /></span>

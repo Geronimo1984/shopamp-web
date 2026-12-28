@@ -52,7 +52,7 @@ export function PixelSkin() {
   const lively = store.leftCount > 0
   return (
     <main class="pixel">
-      <div class="pixel-page page-scroll">
+      <div class="pixel-page page-scroll full-page">
         <section class="px-window">
           <header><i /><i /><i /><b>SHOPAMP'S LIL' BAG</b></header>
           <div class="moon-scene">

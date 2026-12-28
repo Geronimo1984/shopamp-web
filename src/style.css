@@ -10,7 +10,7 @@
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 /* iOS 26 размывает полосу под строкой состояния — верх скина опускаем из-под неё */
-.ios-app { --safe-top: calc(env(safe-area-inset-top, 0px) + 24px); }
+.under-clock { --safe-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 /* под окном уже есть пустая полоса — второй отступ снизу не нужен */
 .short-window { --safe-bottom: 0px; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -284,3 +284,6 @@ h3 { font-size: calc(16px * var(--fs, 1)); color: var(--white); }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 /* страница двигается только вверх и вниз: при overflow-y браузер сам включает и прокрутку вбок */
 .page-scroll, .playlist-scroll, .finder-scroll, .dialog-black, .dialog-plain, .dialog-black > .scroll { overflow-x: hidden; overscroll-behavior-x: none; touch-action: pan-y; }
+/* страница во весь экран: уходит под часы, а у верхнего края растворяется, а не обрывается */
+.full-page { padding-top: max(calc(var(--safe-top) + 4px), 10px) !important; mask-image: linear-gradient(transparent, #000 10px); }
+.under-clock .full-page { mask-image: linear-gradient(transparent 12px, #000 calc(var(--safe-top) - 4px)); }

@@ -26,10 +26,17 @@ if (!demo) {
   void navigator.storage?.persist?.()
 }
 
-// Приложение с экрана «Домой» на iPhone: окно ниже экрана ровно на строку состояния, а всё, что за его
-// границей, iOS срезает. Рисуем только в окне; полоса под ним заменяет отступ под индикатор «Домой»
+// Приложение с экрана «Домой» на iPhone: окно ниже экрана на строку состояния, а всё за его границей iOS срезает.
+// Старая иконка (black-translucent): окно под часами, полоса пропадает снизу. Новая: окно от часов до низа экрана
 const iosApp = (navigator as { standalone?: boolean }).standalone === true
-document.documentElement.classList.toggle('ios-app', iosApp)
+function topInset() {
+  const probe = document.createElement('i')
+  probe.style.cssText = 'position:fixed;visibility:hidden;height:env(safe-area-inset-top,0px)'
+  document.body.append(probe)
+  const height = probe.offsetHeight
+  probe.remove()
+  return height
+}
 
 // видимая часть экрана без клавиатуры — по ней встают окна
 const viewport = window.visualViewport
@@ -37,7 +44,9 @@ function fitViewport() {
   const style = document.documentElement.style
   const full = innerHeight, visible = viewport?.height ?? full, missing = screen.height - full
   const keyboard = full - visible > 80
-  document.documentElement.classList.toggle('short-window', iosApp && innerWidth === screen.width && missing > 20 && missing < 70)
+  const under = iosApp && topInset() > 0
+  document.documentElement.classList.toggle('under-clock', under)
+  document.documentElement.classList.toggle('short-window', under && innerWidth === screen.width && missing > 20 && missing < 70)
   style.setProperty('--k', String(Math.min(document.documentElement.clientWidth, 480) / 1200))
   style.setProperty('--screen-height', `${full}px`)
   style.setProperty('--vv-height', `${keyboard ? visible : full}px`)
