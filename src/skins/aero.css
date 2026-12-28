@@ -74,7 +74,7 @@
 .xp-row-main > span:last-child { min-width: 0; display: grid; }
 .xp-row .row-name { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .aero .bought .row-name { text-decoration: line-through; }
-.due-strip { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
+.due-strip { touch-action: pan-x pan-y; overscroll-behavior-x: contain; display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
 .due-strip button { flex: none; width: 74px; display: grid; justify-items: center; gap: 4px; text-align: center; }
 .due-strip b { max-width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .due-strip small { font-size: 10px; font-weight: 400; }

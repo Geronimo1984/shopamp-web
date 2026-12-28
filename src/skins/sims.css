@@ -105,7 +105,7 @@
 .shop-box span { display: flex; gap: 2px; }
 .shop-box small { font-size: 7px; color: #fff; }
 .underlined { min-height: 32px; text-decoration: underline; text-align: center; }
-.sims-footer { display: grid; gap: 8px; padding-top: 8px; text-align: center; }
+.sims-footer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding-top: 8px; text-align: center; }
 .sims-footer div { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 0 4px; }
 .sims-footer img { min-width: 0; flex: 0 1 auto; max-height: 30px; object-fit: contain; }
 .sims-footer p { font-size: 8px; font-weight: 400; color: rgb(255 255 255 / .55); }
