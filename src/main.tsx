@@ -20,15 +20,26 @@ if (!demo) {
   void navigator.storage?.persist?.()
 }
 
+// Приложение с экрана «Домой» на iPhone: iOS сообщает высоту меньше экрана ровно на строку состояния,
+// и снизу остаётся пустая полоса. Рисуем на весь экран
+const iosApp = (navigator as { standalone?: boolean }).standalone === true
+function fullHeight() {
+  const missing = screen.height - innerHeight
+  return iosApp && innerWidth === screen.width && missing > 0 && missing < 70 ? screen.height : innerHeight
+}
+document.documentElement.classList.toggle('ios-app', iosApp)
+
 // видимая часть экрана без клавиатуры — по ней встают окна
 const viewport = window.visualViewport
 function fitViewport() {
   const style = document.documentElement.style
-  const height = viewport?.height ?? innerHeight
+  const full = fullHeight(), visible = viewport?.height ?? innerHeight
+  const keyboard = innerHeight - visible > 80
   style.setProperty('--k', String(Math.min(document.documentElement.clientWidth, 480) / 1200))
-  style.setProperty('--vv-height', `${height}px`)
-  style.setProperty('--vv-top', `${viewport?.offsetTop ?? 0}px`)
-  style.setProperty('--keyboard', `${Math.max(innerHeight - height - (viewport?.offsetTop ?? 0), 0)}px`)
+  style.setProperty('--screen-height', `${full}px`)
+  style.setProperty('--vv-height', `${keyboard ? visible : full}px`)
+  style.setProperty('--vv-top', `${keyboard ? viewport?.offsetTop ?? 0 : 0}px`)
+  style.setProperty('--keyboard', `${keyboard ? Math.max(full - visible - (viewport?.offsetTop ?? 0), 0) : 0}px`)
 }
 viewport?.addEventListener('resize', fitViewport)
 viewport?.addEventListener('scroll', fitViewport)

@@ -9,6 +9,8 @@
   --k: .3; /* масштаб скина, считает main.tsx: ширина / 1200 */
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
+/* iOS 26 размывает полосу под строкой состояния — верх скина опускаем из-под неё */
+.ios-app { --safe-top: calc(env(safe-area-inset-top, 0px) + 24px); }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--screen); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { font: 15px/1.3 var(--sans); color: var(--text); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -21,7 +23,7 @@ small { font-size: 12px; color: var(--due); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .press:active { transform: translate(1.5px, 1.5px); filter: brightness(.85); }
 
-.app { position: fixed; inset: 0; margin: auto; width: var(--width); }
+.app { position: fixed; top: 0; left: 0; right: 0; height: var(--screen-height, 100%); margin: 0 auto; width: var(--width); }
 .winamp { height: 100%; padding-top: var(--safe-top); display: flex; flex-direction: column; }
 .scaled { width: 100%; flex: none; overflow: hidden; }
 .scaled-inner { position: relative; width: 1200px; transform: scale(var(--k)); transform-origin: 0 0; }
@@ -123,7 +125,7 @@ p.row.bought { cursor: default; }
 .section i { flex: 1; height: 1px; background: currentColor; opacity: .35; }
 .emoji { font-size: 14px; }
 .drop-target { background: rgb(70 212 70 / .22) !important; box-shadow: inset 0 0 0 2px var(--green); }
-.bottom-bar { padding: 6px 6px calc(8px + var(--safe-bottom)); display: grid; gap: 6px; }
+.bottom-bar { padding: 6px 6px max(8px, calc(var(--safe-bottom) - 6px)); display: grid; gap: 6px; }
 .status { display: flex; justify-content: space-between; gap: 8px; height: 24px; align-items: center; padding: 0 8px; background: #000; border: 1.5px solid var(--frame-dark); font: 700 clamp(10px, 3.2vw, 13px)/1 var(--mono); white-space: nowrap; }
 .status button { position: relative; overflow: hidden; text-overflow: ellipsis; }
 .status button::after { content: ""; position: absolute; inset: 0; }
