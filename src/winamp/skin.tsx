@@ -3,23 +3,20 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { useStore } from '../app'
 import { dueRatio, interval, key, rub, total } from '../logic'
 import type { ItemMemory, ShopItem } from '../logic'
-import type { ListSection } from '../store'
 import { backupActions } from '../ui/backup'
 import { useRowGestures } from '../ui/drag'
-import { ItemDialog } from './item-dialog'
+import { SectionHeader } from '../ui/section'
 import { Kitty } from './kitty'
 import { at, Glyph, haptic, HSlider, LCDDigits, Led, Marquee, RepeatGlyph, Scaled, SkinButton, TitleBar, Visualizer } from './parts'
 import type { GlyphKind } from './parts'
-import { SkinBrowser } from './skin-browser'
 
 export function WinampSkin() {
-  const store = useStore(), { state, ui } = store
+  const { state } = useStore()
   return (
     <main class="winamp">
       <Scaled height={840}><MainWindow /></Scaled>
       {state.showEqualizer && <Scaled height={430}><EqualizerWindow /></Scaled>}
       {state.showPlaylist && <PlaylistWindow />}
-      {ui.isAdding || ui.editingID ? <ItemDialog key={ui.editingID ?? 'new'} /> : ui.isChoosingSkin && <SkinBrowser />}
     </main>
   )
 }
@@ -237,16 +234,5 @@ function Row({ item, number }: { item: ShopItem; number: number }) {
       <span class="row-name">{number}. {item.name}</span>
       <small>{item.bought ? `✓${cost === undefined ? '' : ` ${rub(cost)}`}` : store.qtyText(item)}</small>
     </div>
-  )
-}
-
-function SectionHeader({ section }: { section: ListSection }) {
-  const store = useStore(), id = section.dishID
-  const content = <><span class="emoji">{section.emoji}</span><b>{section.title.toUpperCase()}</b><i /></>
-  if (!id) return <h2 class="section">{content}</h2>
-  const note = store.state.dishes.find(d => d.id === id)?.note
-  return (
-    <button type="button" class="section" data-drop={`dish:${id}`} data-scope="list"
-      onClick={() => { haptic(); store.show({ isViewingDishes: true, openDishID: id }) }}>{content}<b>{note ? '📖 ›' : '›'}</b></button>
   )
 }

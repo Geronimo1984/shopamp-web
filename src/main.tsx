@@ -1,15 +1,21 @@
 import { render } from 'preact'
 import { App } from './app'
 import { demoStore } from './demo'
+import { skinById } from './skins/list'
 import { ShopStore } from './store'
 import './style.css'
+import './skins/mac.css'
+import './skins/aero.css'
+import './skins/sims.css'
+import './skins/pixel.css'
 
 function localStore(): Storage | undefined {
   try { return window.localStorage } catch { return undefined }
 }
 
-const demo = new URLSearchParams(location.search).has('demo')
+const query = new URLSearchParams(location.search), demo = query.has('demo')
 const store = demo ? demoStore() : new ShopStore(localStore())
+if (demo) store.setSkin(skinById(query.get('skin') ?? 'winamp').id)
 render(<App store={store} />, document.getElementById('app')!)
 
 if (!demo) {

@@ -1,6 +1,6 @@
 import { useRef } from 'preact/hooks'
 import { useStore } from '../app'
-import { TIPS_WINAMP } from '../data'
+import { AttentionBadge } from '../ui/assistant'
 import { at, haptic, useFrames } from './parts'
 
 const S = 260
@@ -54,13 +54,14 @@ export function Kitty() {
     }
   })
 
-  return (
+  return (<>
     <button type="button" class="press kitty" style={at(904, 556, S, S)} data-anchor="kitty" aria-label="Kitty — подсказать, что делают кнопки"
-      onClick={() => { haptic(); store.showNextTip(TIPS_WINAMP.length) }}>
+      onClick={() => { haptic(); store.showNextTip() }}>
       <span ref={box}>
         <img ref={image} src="./kitty.webp" alt="" draggable={false} />
         <canvas ref={canvas} width={S} height={S} />
       </span>
     </button>
-  )
+    <AttentionBadge style={at(1090, 492, 110, 110)} big />
+  </>)
 }

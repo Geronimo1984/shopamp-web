@@ -25,9 +25,19 @@ catalog = re.findall(r'"(food_\w+)"', read("ProductIconCatalog.swift"))
 
 panels = read("SkinPanels.swift")
 common = strings(between(panels, "static let common", "static func entries"))
-help_winamp = [strings(f'"{a}" "{b}"') for a, b in re.findall(r"\(" + STR + ", " + STR + r"\)", between(panels, "case .winamp:\n            return [\n                (", "case .aero:\n            return ["))]
-tips_src = between(read("Assistant.swift"), 'AssistantTip(target: nil, text: "Хай.', "// MARK: - Слой")
-tips = [{"target": t or None, "text": json.loads(f'"{x}"')} for t, x in re.findall(r'target: (?:nil|"(\w+)"), text: ' + STR, tips_src)]
+SKINS = ["winamp", "aero", "mac", "sims", "pixel"]
+
+def by_skin(text):
+    """Куски функции «switch skin» по скинам"""
+    parts = re.split(r"\n\s+case \.(\w+):\n", text)
+    return dict(zip(parts[1::2], parts[2::2]))
+
+pair = r"\(" + STR + r",\s*" + STR + r"\)"
+helps = by_skin(panels[panels.index("static func entries"):])
+help_all = {k: [strings(f'"{a}" "{b}"') for a, b in re.findall(pair, helps[k])] for k in SKINS}
+tips_src = read("Assistant.swift")
+tips_all = by_skin(between(tips_src, "static func tips(", "// MARK: - Слой"))
+tips = {k: [{"target": t or None, "text": json.loads(f'"{x}"')} for t, x in re.findall(r'target: (?:nil|"(\w+)"),\s*text: ' + STR, tips_all[k])] for k in SKINS}
 
 store = read("Store.swift")
 base = strings(between(store, "static let baseCards", "]\n"))
@@ -35,17 +45,75 @@ user = strings(between(store, "static let userList", "]\n"))
 dish_emojis = strings(between(read("Dishes.swift"), "static let emojis", "]\n"))
 
 data = dict(CATEGORIES=[{"id": c, "title": titles[c], "emoji": emojis[c]} for c in order], CATEGORY_RULES=rules,
-            ICON_TABLE=icons, ICON_CATALOG=catalog, HELP_COMMON=common, HELP_WINAMP=help_winamp, TIPS_WINAMP=tips,
+            ICON_TABLE=icons, ICON_CATALOG=catalog, HELP_COMMON=common, HELP=help_all, TIPS=tips,
             BASE_CARDS=base, USER_LIST=user, DISH_EMOJIS=dish_emojis)
 types = dict(CATEGORIES="{ id: string; title: string; emoji: string }[]", CATEGORY_RULES="[string, string[]][]",
-             ICON_TABLE="{ keys: string[]; fluent: string }[]", HELP_WINAMP="[string, string][]",
-             TIPS_WINAMP="{ target: string | null; text: string }[]")
-out = "// Создано tools/import_from_ios.py из iOS-проекта. Руками не править.\n"
+             ICON_TABLE="{ keys: string[]; fluent: string }[]", HELP="Record<SkinID, [string, string][]>",
+             TIPS="Record<SkinID, { target: string | null; text: string }[]>")
+out = "// Создано tools/import_from_ios.py из iOS-проекта. Руками не править.\n\nexport type SkinID = 'winamp' | 'aero' | 'mac' | 'sims' | 'pixel'\n"
 for name, value in data.items():
     out += f"\nexport const {name}: {types.get(name, 'string[]')} = {json.dumps(value, ensure_ascii=False, indent=1)};\n"
 (web / "src" / "data.ts").write_text(out, "utf-8")
 
+# --- пиксельные рисунки, набранные в коде строками
+def rows(path):
+    text = (ios / "Skins" / path).read_text("utf-8")
+    return {n: re.findall(r'"([^"]*)"', body) for n, body in re.findall(r'static let (\w+) = \[\s*((?:"[^"]*",?\s*)+)\]', text)}
+arcade = (ios / "Skins/Pixel/PixelArcade.swift").read_text("utf-8")
+palettes = {n: dict(re.findall(r'"(\w)": hexColor\("(#\w+)"\)', body)) for n, body in re.findall(r"static let (\w+Palette): \[Character: Color\] = \[(.*?)\]", arcade, re.S)}
+stars = [[[int(x), int(y)] for x, y in re.findall(r"\((\d+),(\d+)\)", g)] for g in re.findall(r"\[((?:\(\d+,\d+\),?)+)\]", between(arcade, "static let planetStars", "/// Звёздочка"))]
+spine = [[float(x), float(y)] for x, y in re.findall(r"CGPoint\(x: ([\d.]+), y: ([\d.]+)\)", between(arcade, "private static let spine", "private static let color"))]
+kirby_art = rows("Pixel/PixelArcade.swift")
+kirby_art["kirbyBlink"] = kirby_art["kirby"][:6] + re.findall(r'"([.a-z]+)"', between(arcade, "static let kirbyBlink", "+ Array(kirby[9")) + kirby_art["kirby"][9:]
+dish_names = strings(between((ios / "Skins/Sims/SimsComponents.swift").read_text("utf-8"), "static let names", "]\n"))
 assets = ios / "Assets.xcassets"
+
+# --- Скрепыш: на лист попадают только нужные кадры
+CLIPPY = "Greeting Explain GestureUp GestureDown GestureLeft GestureRight GetAttention Wave IdleEyeBrowRaise IdleSideToSide IdleHeadScratch".split()
+anims, used = {}, []
+for name in CLIPPY:
+    last, frames = (0, 0), []
+    for ms, xy, *_ in json.loads((ios / "Resources/clippy_anims.json").read_text())["animations"][name]:
+        last = tuple(xy) if xy else last
+        if last not in used:
+            used.append(last)
+        frames.append([ms, used.index(last)])
+    anims[name] = frames
+sheet = Image.open(assets / "Mac/clippy_map.imageset/clippy_map.png").convert("RGBA")
+COLS = 12
+packed = Image.new("RGBA", (124 * COLS, 93 * -(-len(used) // COLS)))
+for i, (x, y) in enumerate(used):
+    packed.paste(sheet.crop((x, y, x + 124, y + 93)), (i % COLS * 124, i // COLS * 93))
+
+art = dict(MAC_ICONS=rows("Mac/MacComponents.swift"), PX_ART=rows("Pixel/PixelComponents.swift"), ARCADE=kirby_art,
+           PALETTES=palettes, PLANET_STARS=stars, LUNA_SPINE=spine, SIMS_DISHES=dish_names, CLIPPY_COLS=COLS, CLIPPY=anims)
+art_types = dict(PLANET_STARS="[number, number][][]", LUNA_SPINE="[number, number][]", CLIPPY="Record<string, [number, number][]>")
+out = "// Создано tools/import_from_ios.py из iOS-проекта. Руками не править.\n"
+for name, value in art.items():
+    out += f"\nexport const {name}{': ' + art_types[name] if name in art_types else ''} = {json.dumps(value, ensure_ascii=False, indent=1 if name in ('MAC_ICONS', 'PX_ART', 'ARCADE') else None)};\n"
+(web / "src" / "art.ts").write_text(out, "utf-8")
+
+public = web / "public"
+for folder in ("sims", "pixel", "fonts", "mac"):
+    (public / folder).mkdir(exist_ok=True)
+packed.save(public / "mac" / "clippy.webp", quality=88)
+for png in assets.glob("Sims/*/*.png"):
+    img = Image.open(png).convert("RGBA")
+    if png.stem.startswith("sims_food"):
+        img.thumbnail((208, 208), Image.LANCZOS)
+    img.save(public / "sims" / (png.stem.removeprefix("sims_") + ".webp"), quality=88)
+done = [Image.open(assets / f"Pixel/pixel_done_{i}.imageset/pixel_done_{i}.png").convert("RGBA") for i in range(30)]
+strip = Image.new("RGBA", (111 * 30, 125))
+for i, img in enumerate(done):
+    strip.paste(img, (i * 111, 0))
+strip.save(public / "pixel" / "done.webp", lossless=True)
+for png in assets.glob("Pixel/*/*.png"):
+    if not png.stem.startswith("pixel_done"):
+        Image.open(png).convert("RGBA").save(public / "pixel" / (png.stem.removeprefix("pixel_") + ".webp"), lossless=True)
+for font in (ios / "Fonts").iterdir():
+    if font.suffix in (".ttf", ".txt"):
+        (public / "fonts" / font.name).write_bytes(font.read_bytes())
+
 for png in assets.glob("Food/*/*.png"):
     Image.open(png).convert("RGBA").resize((120, 120), Image.LANCZOS).save(web / "public" / "food" / (png.stem + ".webp"), quality=86)
 Image.open(assets / "Winamp/winamp_kitty.imageset/winamp_kitty.png").save(web / "public" / "kitty.webp", quality=92)

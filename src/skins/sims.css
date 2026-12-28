@@ -1,0 +1,169 @@
+[data-skin=sims] {
+  color-scheme: light; --screen: #003062; --ink: #10245E; --fs: .87;
+  --text: #fff; --due: #1F3C78; --white: #FFF7A8; --on-accent: #10245E; --row: rgb(29 63 148 / .35); --frame-light: #1D3F94; --green: #FFF59A; --red: #FFD0C8;
+  --sans: Verdana, "DejaVu Sans", sans-serif; --mono: Verdana, "DejaVu Sans", sans-serif;
+}
+[data-skin=sims] .press { transition: transform .22s cubic-bezier(.3, 1.8, .6, 1), filter .1s; }
+[data-skin=sims] .press:active { transform: scale(.93); filter: brightness(.92); transition-duration: .06s; }
+.sims { position: relative; height: 100%; padding-top: var(--safe-top); font: 700 12px/1.25 var(--sans); color: var(--ink); background: #003062; }
+.sims-page { height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 4px 8px calc(30px + var(--safe-bottom)); }
+.sims-page > * { flex: none; }
+.sims h1, .sims h2:not(.section), .sims .pod-title > b { font: 700 15px/1.2 Arial, sans-serif; color: #fff; text-shadow: 1px 1px 0 #10285C; }
+.sims .center { text-align: center; }
+.sims .yellow { color: #FFF59A; font-weight: 700; text-shadow: 1px 1px 0 #10285C; }
+.pod-title { display: flex; align-items: center; gap: 6px; }
+
+.sims-nav { display: flex; overflow: hidden; border: 2px solid #1C4283; border-radius: 8px; background: #347CD2; }
+.sims-nav button { min-width: 0; margin-right: -.5px; display: flex; flex-direction: column; background: #347CD2; transition: transform .22s cubic-bezier(.3, 1.8, .6, 1), filter .1s; }
+.sims-nav button:active { transform: scale(.93); filter: brightness(1.12); }
+.sims-nav b { height: 18px; font: 700 clamp(8px, 2.600vw, 11px)/14px Arial, sans-serif; color: #fff; text-align: center; text-shadow: 1px 1px 0 #10285C; white-space: nowrap; border-bottom: 2px solid #1C4283; }
+.tile-picture { position: relative; overflow: hidden; }
+.tile-picture img { display: block; width: 100%; }
+.tile-picture .tile-icon { position: absolute; inset: 0; transform-origin: 50% 90%; animation: tile-icon 4.500s var(--delay) infinite backwards; }
+.tile-glow { position: absolute; inset: 36% 15% 4%; opacity: 0; background: radial-gradient(closest-side, rgb(221 235 255 / .5), transparent); animation: tile-glow 4.500s var(--delay) infinite backwards; }
+.tile-picture .icon { position: absolute; right: 12%; top: 34%; color: #fff; opacity: 0; filter: drop-shadow(0 0 2px #FFF59A); animation: tile-spark 4.500s var(--delay) infinite backwards; }
+@keyframes tile-icon { 0%, 13.500%, to { transform: none; } 6.700% { transform: translateY(-5%) scale(1.1); } }
+@keyframes tile-glow { 0%, 13.500%, to { opacity: 0; } 6.700% { opacity: 1; } }
+@keyframes tile-spark { 0%, 2%, 12%, to { opacity: 0; transform: none; } 6.700% { opacity: 1; transform: rotate(45deg); } }
+
+.sims-top { display: flex; gap: 6px; height: 290px; }
+.sims-sidebar { flex: none; width: 108px; display: flex; flex-direction: column; align-items: center; gap: 6px; color: #fff; background: url("/sims/sidebar.webp") 0 100% / 100% calc(100% - 70px) no-repeat; }
+.sims-sidebar img { display: block; }
+.side-links { align-self: stretch; display: grid; padding-left: 10px; }
+.side-links button { display: flex; gap: 3px; min-height: 22px; align-items: center; }
+.side-links span { color: #9DC3FF; }
+.side-left { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-bottom: 8px; font-size: 11px; }
+.sims-logo { position: relative; flex: none; width: 104px; height: 104px; margin-top: -4px; overflow: hidden; border-radius: 50%; animation: breathe 4.500s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.012); } }
+.logo-glow { position: absolute; left: 35.800%; top: 15%; width: 18%; height: 18%; border-radius: 50%; mix-blend-mode: screen; background: radial-gradient(closest-side, rgb(244 255 156 / .6), rgb(155 224 74 / .15) 60%, transparent); animation: glow-pulse 2.400s ease-in-out infinite; }
+@keyframes glow-pulse { 50% { opacity: .35; } }
+.logo-orbit { position: absolute; left: 44.800%; top: 24%; color: #F8FFD0; animation: orbit 3.500s linear infinite; }
+.logo-orbit .icon { margin: -3px; }
+@keyframes orbit { 0%, to { transform: translate(7px, 0); } 25% { transform: translate(0, 3.600px); } 50% { transform: translate(-7px, 0); } 75% { transform: translate(0, -3.600px); } }
+.logo-sweep { position: absolute; inset: -20% auto -20% -40%; width: 22%; rotate: 25deg; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .45), transparent); animation: logo-sweep 5s infinite; }
+@keyframes logo-sweep { 0% { left: -40%; } 24%, to { left: 125%; } }
+.sims-banner { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-evenly; padding: 14px 13px; color: #fff; background: url("/sims/banner_frame.webp") 0 0 / 100% 100% no-repeat; }
+.sims .sims-banner h1 { font: italic 900 clamp(12px, 4.300vw, 21px)/1.1 Arial, sans-serif; text-align: center; text-shadow: 2px 2px 0 #10285C; white-space: nowrap; }
+.banner-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.banner-row .food { flex: 0 1 60px; min-width: 0; height: auto; }
+.shop-sign { flex: none; display: grid; justify-items: center; gap: 5px; padding: 8px; border: 4px solid #6B7380; border-radius: 8px; background: linear-gradient(#fff, #D6DCE6); }
+.shop-sign > b { font: italic 900 22px/1 Arial, sans-serif; color: #10285C; }
+.shop-sign button { position: relative; display: flex; align-items: center; gap: 4px; padding: 6px 9px; border-radius: 20px; font: 900 12px/1.2 Arial, sans-serif; white-space: nowrap; background: #4A4F5C; }
+.shop-sign button::after { content: ""; position: absolute; inset: -9px -6px; }
+.shop-sign button i { width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; background: #3FD23C; color: #4A4F5C; }
+.banner-item { font-size: 13px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.banner-pages { display: flex; gap: 6px; }
+.banner-pages b { width: 20px; line-height: 20px; text-align: center; }
+.banner-pages b:first-child { color: #10285C; background: #F5C83A; }
+
+.dish-poster { position: relative; display: grid; gap: 2px; padding: 12px 14px; color: #fff; border: 0 solid; border-image: url("/sims/pod_teal_bg.webp") 14 fill / 14px; }
+.dish-poster::before, .sims-pod::before { content: ""; position: absolute; inset: 0 0 auto; height: 7px; background: url("/sims/pod_teal_top.webp") 0 0 / 100% 100%; }
+.dish-poster .yellow { margin-left: auto; font-size: 11px; }
+.dish-show { position: relative; display: block; height: 132px; margin: 0 -14px; overflow: hidden; pointer-events: none; }
+.plate { position: absolute; left: calc(50% - 52px); top: 14px; object-fit: contain; }
+.steam { position: absolute; z-index: 6; left: calc(50% - 30px); top: -7px; }
+.dish-name { position: absolute; z-index: 7; left: 50%; bottom: 3px; transform: translateX(-50%); padding: 2px 8px; border-radius: 10px; font-size: 10px; white-space: nowrap; text-shadow: 1px 1px 0 #10285C; background: rgb(16 40 92 / .45); }
+.twinkle { position: absolute; z-index: 6; margin: -6px; animation: twinkle 1.570s ease-in-out infinite; }
+@keyframes twinkle { 0%, to { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: none; } }
+
+.sims-join { display: grid; gap: 5px; padding: 12px 14px; border: 0 solid; border-image: url("/sims/pod_join.webp") 40 fill / 40px; }
+.stamp { margin-left: auto; padding: 6px 0; font: italic 900 14px/1 Georgia, serif; color: #E8231A; -webkit-text-stroke: 3px #fff; paint-order: stroke fill; rotate: -8deg; white-space: nowrap; }
+.sims-budget { min-height: 28px; font-weight: 700; color: #1E7A1E; }
+.sims-budget.over { color: #C8261A; }
+.sims-join footer { display: flex; justify-content: space-between; flex-wrap: wrap; font-size: 11px; }
+.sims-join footer button { min-height: 32px; }
+[data-skin=sims] .section { padding: 5px 4px 0; font-size: 12px; color: var(--ink); }
+[data-skin=sims] .section small { color: inherit; }
+.sims-row { display: flex; align-items: center; gap: 2px; height: 46px; padding-left: 6px; border-radius: 6px; }
+.sims-row.selected { color: #fff; background: rgb(42 84 176 / .75); }
+.sims-row-main { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sims-row-main .row-name { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sims-row.bought .row-name { text-decoration: line-through; opacity: .5; }
+.sims-row small { flex: none; display: grid; margin-left: auto; padding-right: 2px; text-align: right; font-size: 11px; color: inherit; }
+.round { flex: none; width: 38px; height: 44px; display: grid; place-items: center; }
+.round i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #2A54B0; }
+.round.buy i { background: #2E9E2A; }
+.round.back i { background: #8A93B0; }
+
+.sims-news { display: flex; gap: 10px; padding: 12px 12px 12px 24px; border: 0 solid; border-image: url("/sims/pod_news.webp") 40 170 40 40 fill / 40px 135px 40px 40px; }
+.sims-news > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.sims .sims-news h2 { color: var(--ink); text-shadow: none; }
+.sims-news p { font-weight: 400; }
+.sims-news .yellow { min-height: 24px; }
+.sims-news .news-side { flex: none; width: 118px; }
+.news-side .yellow { display: flex; gap: 3px; text-shadow: 1px 1px 0 #3A3C8A; }
+.news-side .yellow span { color: var(--ink); text-shadow: none; }
+.news-skins { display: flex; align-items: center; gap: 4px; min-height: 32px; margin-top: auto; }
+.sims-pods { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.sims-pod { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 13px 10px 12px; color: #fff; border: 0 solid; border-image: url("/sims/pod_blue_bg.webp") 14 12 fill / 14px 12px; }
+.sims-pod::before { background-image: url("/sims/pod_blue_top.webp"); }
+.sims-pod.purp { border-image-source: url("/sims/pod_purp_bg.webp"); }
+.sims-pod.purp::before { background-image: url("/sims/pod_purp_top.webp"); }
+.shop-box { display: grid; justify-items: center; gap: 2px; padding: 8px; border: 2px solid #fff; border-radius: 3px; background: linear-gradient(#3FA0F0, #1C55B8); }
+.shop-box b { font: italic 900 12px/1.2 Arial, sans-serif; }
+.shop-box strong { font: 900 15px/1.2 Arial, sans-serif; color: #FFE14A; text-shadow: 1px 1px 0 #B0120A; }
+.shop-box span { display: flex; gap: 2px; }
+.shop-box small { font-size: 7px; color: #fff; }
+.underlined { min-height: 32px; text-decoration: underline; text-align: center; }
+.sims-footer { display: grid; gap: 8px; padding-top: 8px; text-align: center; }
+.sims-footer div { display: flex; justify-content: center; align-items: center; gap: 6px; padding: 0 4px; }
+.sims-footer img { min-width: 0; flex: 0 1 auto; max-height: 30px; object-fit: contain; }
+.sims-footer p { font-size: 8px; font-weight: 400; color: rgb(255 255 255 / .55); }
+
+.flying { position: absolute; z-index: 3; right: 16px; bottom: calc(66px + var(--safe-bottom) * .5); width: 50px; height: 80px; }
+.flying > button:first-child { position: relative; width: 100%; height: 100%; display: grid; justify-items: center; align-content: space-between; }
+.flying > button:first-child::before { content: ""; position: absolute; left: -5px; top: -4px; width: 60px; height: 60px; background: radial-gradient(closest-side, rgb(63 210 60 / .5), transparent); }
+.flying span { transition: transform .4s cubic-bezier(.3, 1.6, .6, 1); }
+.flying .plumbob { --lift: -10px; animation-name: fly; }
+@keyframes fly { 50% { transform: translateY(8px); } }
+.flying .angry .plumbob { animation-duration: .7s; }
+.flying > .angry::before { background: radial-gradient(closest-side, rgb(232 64 42 / .55), transparent) !important; }
+.flying i { width: 26px; height: 6px; border-radius: 50%; background: rgb(0 0 0 / .25); }
+
+/* окна */
+[data-skin=sims] .overlay { background: rgb(0 0 0 / .42); }
+[data-skin=sims] .dialog { position: relative; padding: 5px; border: 3px solid #1D3F94; border-radius: 18px; font-weight: 700; background: linear-gradient(#B5D3FF, #5E8FE2); box-shadow: 0 6px 20px rgb(0 0 0 / .5); }
+[data-skin=sims] .dialog::before { content: ""; position: absolute; inset: 1px; border-radius: 14px; border: 1.500px solid; border-color: rgb(255 255 255 / .7) rgb(255 255 255 / .35) rgb(255 255 255 / .1); pointer-events: none; }
+[data-skin=sims] .win-title { flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 9px 3px; font: 900 18px/1.2 Arial, sans-serif; text-shadow: 1px 1px 0 #1D3F94; }
+[data-skin=sims] .win-title b { flex: 1; }
+[data-skin=sims] .win-stripes { display: none; }
+[data-skin=sims] .win-close, [data-skin=sims] .item-dialog :is(.step, .dialog-buttons .btn) { width: 32px; height: 32px; padding: 0; border: 1.500px solid #1D3F94; border-radius: 50%; color: #fff; background: radial-gradient(ellipse 24% 12% at 50% 28%, rgb(255 255 255 / .6) 90%, transparent), linear-gradient(#FF9A8A, #C8261A) 3px 3px / calc(100% - 6px) calc(100% - 6px) no-repeat, linear-gradient(#EAF2FF, #8DA9D8); background-clip: padding-box; text-shadow: 0 1px 1px rgb(0 0 0 / .4); box-shadow: inset 0 0 0 3px #C5D3EC; }
+[data-skin=sims] .item-dialog .win-close { display: none; }
+[data-skin=sims] .item-dialog :is(.step, .dialog-buttons .btn) { width: 44px; height: 44px; min-height: 0; font: 900 19px/1 Arial, sans-serif; }
+[data-skin=sims] .item-dialog .qty-line .step { width: 40px; height: 40px; background-image: radial-gradient(ellipse 24% 12% at 50% 28%, rgb(255 255 255 / .6) 90%, transparent), linear-gradient(#9CC0FF, #2F62C8); }
+[data-skin=sims] .item-dialog .dialog-buttons .primary { background-image: radial-gradient(ellipse 24% 12% at 50% 28%, rgb(255 255 255 / .6) 90%, transparent), linear-gradient(#9CF07A, #2E9E2A); }
+[data-skin=sims] :is(.dialog-black, .black-list) { background: none; border: 0; }
+[data-skin=sims] .dialog-black { margin: 4px; padding: 5px; }
+[data-skin=sims] .dialog-plain { padding: 7px 9px 9px; }
+[data-skin=sims] :is(.chip, .field, .icon-button, .card, .tile, .cut) { border-radius: 8px; }
+[data-skin=sims] :is(.tile) { background: rgb(255 255 255 / .25); }
+[data-skin=sims] .chip.filled { background: #FFF7A8; }
+[data-skin=sims] .btn { min-height: 40px; }
+[data-skin=sims] .item-dialog .two .btn { text-align: left; }
+[data-skin=sims] .item-dialog .two .remove { text-align: right; color: #FFD0C8; }
+[data-skin=sims] .item-dialog .two .btn span { display: inline; }
+[data-skin=sims] .name-picture { width: 52px; height: 52px; border-radius: 10px; background: rgb(255 255 255 / .3); }
+[data-skin=sims] .lcd-input { font: 700 16px var(--sans); color: var(--ink); background: #fff; border: 2px solid #1D3F94; border-radius: 20px; caret-color: var(--ink); }
+[data-skin=sims] .lcd-input::placeholder { color: rgb(16 36 94 / .45); opacity: 1; font-weight: 400; }
+[data-skin=sims] .lcd-input.qty { width: 34px; font: 900 20px Arial, sans-serif; color: #fff; background: none; border: 0; }
+[data-skin=sims] .matches { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; }
+[data-skin=sims] .match { width: auto; height: 34px; padding: 0 9px; border-radius: 17px; font-size: 12px; background: rgb(29 63 148 / .6); }
+[data-skin=sims] .menu .dialog-black { display: grid; gap: 8px; }
+[data-skin=sims] .menu.short .dialog-black { grid-template-columns: 1fr 1fr; }
+[data-skin=sims] .menu-row { min-height: 44px; padding: 4px 12px; font-size: 13px; border: 1.500px solid rgb(255 255 255 / .8); border-radius: 22px; color: #fff; background: linear-gradient(#8DB4F2, #1D3F94); }
+[data-skin=sims] .menu-row.checked { border: 2.500px solid #FFF59A; }
+[data-skin=sims] .menu-row.destructive { color: #FFD0C8; background: linear-gradient(#E86A5A, #A8201A); }
+.pie { position: relative; width: 340px; height: 320px; max-width: 100%; animation: appear .15s; }
+.pie-center { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 4px; max-width: 120px; text-align: center; text-shadow: 1px 1px 0 #1D3F94; }
+[data-skin=sims] .pie .menu-row { position: absolute; translate: -50% -50%; max-width: 128px; justify-content: center; text-align: center; font-size: 12px; line-height: 1.15; box-shadow: 0 2px 5px rgb(0 0 0 / .4); }
+[data-skin=sims] .skin-list { display: grid; gap: 6px; padding: 0; }
+[data-skin=sims] .skin-row { grid-template-columns: 34px 1fr auto; border-radius: 10px; font-size: 14px; background: rgb(255 255 255 / .12); }
+[data-skin=sims] .skin-row small { font-size: 10px; font-weight: 400; opacity: 1; }
+[data-skin=sims] .skin-row.current { background: rgb(29 63 148 / .6); }
+[data-skin=sims] :is(.toast, .price-prompt) { border: 3px solid #1D3F94; border-radius: 12px; background: linear-gradient(#8DB4F2, #5E8FE2); box-shadow: inset 0 0 0 1.500px rgb(255 255 255 / .4); }
+[data-skin=sims] .toast { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #fff; }
+[data-skin=sims] .ghost { color: #fff; background: #347CD2; border-radius: 20px; }
+[data-skin=sims] .drop-target { background: rgb(255 245 154 / .55) !important; color: var(--ink); }
+[data-skin=sims] .spotlight { border-color: #6CF04E; box-shadow: 0 0 0 200vmax rgb(0 0 0 / .42), 0 0 10px #6CF04E; }
+[data-skin=sims] .balloon { --b-fill: #8DB4F2; --b-line: #1D3F94; --b-width: 2.500px; --b-text: #10245E; --b-button: #EAF2FF; --b-button-text: #10245E; --b-radius: 12px; font-size: 13px; }
+[data-skin=sims] .attention { --badge: #2E9E2A; }

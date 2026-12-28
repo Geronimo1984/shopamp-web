@@ -1,4 +1,6 @@
-import { BASE_CARDS, CATEGORIES, USER_LIST } from './data'
+import { BASE_CARDS, CATEGORIES, TIPS, USER_LIST } from './data'
+import type { SkinID } from './data'
+import { skinById } from './skins/list'
 import * as L from './logic'
 import type { Category, Dish, ItemMemory, SavedState, ShopItem } from './logic'
 
@@ -30,6 +32,9 @@ const initialUI = {
   editingDish: undefined as Dish | undefined,
   openDishID: undefined as string | undefined,
   isEditingBudget: false,
+  /** Aero: режим покупок (экран входа Windows XP) */
+  isShopping: false,
+  msnPopup: false,
   pricePrompt: undefined as { id: string; name: string; qty: number } | undefined,
 }
 
@@ -560,9 +565,21 @@ export class ShopStore {
       { title: c.title, emoji: c.emoji, checked: c === current, run: () => this.setCategory(name, c.id) })) } })
   }
 
-  showNextTip(count: number) {
+  get skin(): SkinID { return skinById(this.state.skin).id }
+
+  setSkin(id: SkinID) {
+    this.nextTip = 0
+    this.change(s => { s.skin = id })
+    this.show({ isChoosingSkin: false, tip: undefined, isShopping: false, msnPopup: false })
+  }
+
+  /** Персонаж скина рассказывает про следующую кнопку */
+  showNextTip() {
+    const tips = TIPS[this.skin], tip = this.nextTip++ % tips.length
     this.assistantTalking = Date.now()
-    this.show({ tip: this.nextTip++ % count })
+    this.show({ tip })
+    const target = tips[tip]!.target
+    if (target) document.querySelector(`.page-scroll [data-anchor="${target}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }
 
   get windowOpen() {
