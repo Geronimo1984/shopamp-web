@@ -19,8 +19,24 @@ function offline(): Plugin {
       const cache = `shopamp-${hash.digest('hex').slice(0, 12)}`
       writeFileSync(join(dir, 'sw.js'), `const CACHE = '${cache}'
 const FILES = ${JSON.stringify(['./', ...files])}
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)
-  .then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))))
+// Файлы сохраняются по одному: если закрыть страницу посреди загрузки, в следующий раз докачается остальное
+async function save(cache, file) {
+  if (await cache.match(file, { ignoreVary: true })) return
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const answer = await fetch(new Request(file, { cache: 'no-cache' }))
+      if (!answer.ok) throw new Error(file + ': ' + answer.status)
+      return await cache.put(file, answer)
+    } catch (e) { if (attempt === 3) throw e }
+  }
+}
+async function saveAll() {
+  const cache = await caches.open(CACHE)
+  const queue = [...FILES].sort((a, b) => a.startsWith('food/') - b.startsWith('food/'))
+  const worker = async () => { while (queue.length) await save(cache, queue.shift()) }
+  await Promise.all(Array.from({ length: 6 }, worker))
+}
+self.addEventListener('install', e => e.waitUntil(saveAll()))
 self.addEventListener('message', e => { if (e.data === 'activate') self.skipWaiting() })
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k.startsWith('shopamp-') && k !== CACHE).map(k => caches.delete(k))))
