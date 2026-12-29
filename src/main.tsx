@@ -9,6 +9,7 @@ import './skins/mac.css'
 import './skins/aero.css'
 import './skins/sims.css'
 import './skins/pixel.css'
+import './winamp/winamp.css'
 
 function localStore(): Storage | undefined {
   try { return window.localStorage } catch { return undefined }

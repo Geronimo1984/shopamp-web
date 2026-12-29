@@ -30,7 +30,7 @@ function loadCopy(store: ShopStore) {
     const text = await file.text()
     const when = toDate(file.lastModified / 1000 - 978_307_200).toLocaleDateString('ru-RU')
     store.show({ menu: { title: 'Заменить всё копией?', actions: [
-      { title: `Заменить список и карточки копией от ${when}`, destructive: true, run: () => {
+      { title: `Заменить список и карточки копией от ${when}`, icon: 'load', destructive: true, run: () => {
         try {
           store.importJSON(text)
           store.notify(`Копия загружена: карточек ${store.cards.length}, в списке ${store.totalCount}`)
@@ -38,13 +38,13 @@ function loadCopy(store: ShopStore) {
           store.notify('Этот файл не похож на копию ShopAmp. Ничего не изменено')
         }
       } },
-      { title: 'Отмена', run: () => {} },
+      { title: 'Отмена', icon: 'x', run: () => {} },
     ] } })
   }
   input.click()
 }
 
 export const backupActions = (store: ShopStore): MenuAction[] => [
-  { title: 'Сохранить копию в файл…', run: () => void saveCopy(store) },
-  { title: 'Загрузить копию из файла…', run: () => loadCopy(store) },
+  { title: 'Сохранить копию в файл…', icon: 'save', run: () => void saveCopy(store) },
+  { title: 'Загрузить копию из файла…', icon: 'load', run: () => loadCopy(store) },
 ]

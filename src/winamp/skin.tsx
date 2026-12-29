@@ -1,51 +1,39 @@
-// Скин Winamp: плеер, эквалайзер («купить снова») и плейлист (сам список)
-import { useEffect, useRef, useState } from 'preact/hooks'
+// Скин Winamp: узкий плеер сверху, эквалайзер («купить снова») по требованию и плейлист — сам список. Вид — по картинкам Midjourney
+import { useState } from 'preact/hooks'
 import { useStore } from '../app'
-import { dueRatio, interval, key, rub, total } from '../logic'
+import { dueRatio, interval, rub, total } from '../logic'
 import type { ItemMemory, ShopItem } from '../logic'
 import { backupActions } from '../ui/backup'
-import { useRowGestures } from '../ui/drag'
+import { useItemRow } from '../ui/item-row'
+import { Icon } from '../ui/icons'
+import type { IconName } from '../ui/icons'
 import { SectionHeader } from '../ui/section'
+import { FoodIcon } from '../ui/windows'
 import { Kitty } from './kitty'
-import { at, Glyph, haptic, HSlider, LCDDigits, Led, Marquee, RepeatGlyph, Scaled, SkinButton, TitleBar, Visualizer } from './parts'
-import type { GlyphKind } from './parts'
+import { at, Glyph, haptic, LCDDigits, Led, Marquee, Scaled, SkinButton, TitleBar, Visualizer } from './parts'
+import { WinampShopping } from './shopping'
 
-export function WinampSkin() {
-  const { state } = useStore()
+export const WinampSkin = () => useStore().ui.isShopping ? <WinampShopping /> : <Player />
+
+function Player() {
+  const store = useStore(), { state } = store
   return (
     <main class="winamp">
-      <Scaled height={840}><MainWindow /></Scaled>
+      <Scaled height={372}><MainWindow /></Scaled>
       {state.showEqualizer && <Scaled height={430}><EqualizerWindow /></Scaled>}
-      {state.showPlaylist && <PlaylistWindow />}
+      <PlaylistWindow />
     </main>
   )
 }
 
 function MainWindow() {
-  const store = useStore(), { state, ui } = store
-  const [balance, setBalance] = useState(0.5)
-  const playing = store.leftCount > 0, selected = store.selectedItem
-  const transport: [GlyphKind, string, () => void][] = [
-    ['prev', 'Предыдущий товар', () => store.moveSelection(-1)],
-    ['play', 'Куплено', () => {
-      if (selected) store.notify(`▶ Куплено: ${selected.name}`)
-      store.setBought(selected?.id, true)
-      store.moveSelection(1)
-    }],
-    ['pause', 'Снять отметку «куплено»', () => {
-      if (selected) store.notify(`❚❚ Снята отметка: ${selected.name}`)
-      store.setBought(selected?.id, false)
-    }],
-    ['stop', 'Закончить покупки', () => store.finishShopping()],
-    ['next', 'Следующий товар', () => store.moveSelection(1)],
-    ['eject', 'Добавить из карточек', () => store.show({ isEditingMemory: true })],
-  ]
+  const store = useStore(), { ui, verdict } = store, playing = store.leftCount > 0
   const progress = store.totalCount ? store.boughtCount / store.totalCount : 0
   return (
     <section class="window-body fill">
       <div style={at(0, 0, 1200, 58)}><TitleBar title="WINAMP" height={58} icon buttons={['help', 'minimize', 'shade', 'close']} /></div>
 
-      <div class="lcd" style={at(45, 92, 412, 192)} data-anchor="lcd">
+      <div class="lcd" style={at(45, 78, 412, 192)} data-anchor="lcd">
         <div class="clutter" style={at(8, 14, 26, 168)}>{[...'OAIDV'].map(c => <b key={c} class={c === 'D' ? 'lit' : ''}>{c}</b>)}</div>
         <i style={{ ...at(49, 28, 14, 14), background: playing ? '#22EE22' : '#135F17' }} />
         <i style={{ ...at(49, 48, 14, 10), background: playing ? '#5A1410' : '#D8301E' }} />
@@ -57,49 +45,17 @@ function MainWindow() {
         <Visualizer playing={playing} />
       </div>
 
-      <div class="lcd marquee-box" style={at(470, 96, 695, 72)}><Marquee text={store.marqueeText} maxChars={24} size={44} /></div>
-
-      <div class="lcd lcd-number" style={at(470, 182, 96, 62)}>{Math.min(store.leftCount, 999)}</div>
-      <b class="skin-label" style={at(578, 182, 90, 62)}>шт.</b>
-      <div class="lcd lcd-number" style={at(680, 182, 80, 62)}>{Math.min(store.dueSuggestions.length, 999)}</div>
-      <b class="skin-label" style={at(770, 182, 150, 62)}>снова</b>
-      <button type="button" class="press skin-label mode" style={at(925, 182, 240, 62)} aria-pressed={state.autoSuggest}
-        aria-label="Подсказки «Купить снова»" onClick={() => { haptic(); store.toggle('autoSuggest') }}>
-        <b class={state.autoSuggest ? '' : 'lit'}>ручн</b><b class={state.autoSuggest ? 'lit glow' : ''}>авто</b>
+      <div class="lcd marquee-box" style={at(475, 78, 410, 88)}><Marquee text={store.marqueeText} maxChars={14} size={45} /></div>
+      <button type="button" class="press lcd wa-money" style={at(475, 182, 410, 170)} data-anchor="money" aria-label="Бюджет похода"
+        onClick={() => { haptic(); store.show({ isEditingBudget: true }) }}>
+        <b>{store.hasPrices ? total(store.cartTotal) : 'БЮДЖЕТ'}</b>
+        <span>{store.hasPrices ? `из ${total(store.listTotal)}` : 'задать сумму'}</span>
+        {store.budgetTag && <span class={verdict.kind === 'over' ? 'over' : ''}>{store.budgetTag}</span>}
       </button>
-
-      <HSlider value={((selected?.qty ?? 1) - 1) / 9} thumb={90} track={['#F57B45', '#E24A1E', '#A8300F']}
-        style={at(470, 266, 470, 64)} anchor="qty" label="Количество выбранного товара" valueText={`${selected?.qty ?? 1} шт`}
-        onChange={v => store.setQty(selected?.id, 1 + Math.round(v * 9))}
-        onStep={s => store.setQty(selected?.id, (selected?.qty ?? 1) + s)} />
-      <HSlider value={balance} track={['#5BE05B', '#2EA82E', '#167016']} style={at(955, 266, 200, 64)} label="Баланс (просто игрушка)"
-        onChange={setBalance} onEnd={() => setBalance(0.5)} />
-
-      <div class="seek" style={at(45, 350, 1110, 46)}>
+      <div class="seek" style={at(45, 296, 412, 52)} aria-hidden="true">
         <i class="bevel gold" style={{ left: `calc((100% - 122px) * ${progress})` }} />
       </div>
-
-      {transport.map(([kind, label, run], i) => (
-        <SkinButton key={kind} edge={4} label={label} anchor={kind} style={at(36 + i * 188, 410, 180, 130)} onClick={run}>
-          <Glyph kind={kind} class="skin-glyph" />
-        </SkinButton>
-      ))}
-
-      <SkinButton style={at(36, 556, 250, 124)} anchor="shuffle" label="Купленное — в конец списка" onClick={() => {
-        store.toggle('sortBought')
-        store.notify(state.sortBought ? 'SHUFFLE: купленное — в конец списка' : 'SHUFFLE выкл: порядок как добавляли')
-      }}><Led on={state.sortBought} /><b class="skin-text" style={{ fontSize: '42px' }}>SHUFFLE</b></SkinButton>
-      <SkinButton style={at(296, 556, 190, 124)} anchor="again" label="Добавить всё, что пора купить снова" onClick={() => store.addDue()}>
-        <Led on={store.dueSuggestions.length > 0} /><RepeatGlyph /></SkinButton>
-      <SkinButton style={at(496, 556, 190, 124)} anchor="eq" label="Эквалайзер «Купить снова»" onClick={() => store.toggle('showEqualizer')}>
-        <Led on={state.showEqualizer} /><b class="skin-text" style={{ fontSize: '46px' }}>EQ</b></SkinButton>
-      <SkinButton style={at(696, 556, 190, 124)} anchor="pl" label="Показать список" onClick={() => store.toggle('showPlaylist')}>
-        <Led on={state.showPlaylist} /><b class="skin-text" style={{ fontSize: '46px' }}>PL</b></SkinButton>
-
-      <div class="lcd marquee-box" style={at(36, 700, 850, 104)}>
-        <Marquee text="НАЖМИ НА KITTY — ОНА ПОДСКАЖЕТ, ЧТО ДЕЛАЕТ КАЖДАЯ КНОПКА ***" maxChars={26} size={38} />
-      </div>
-      <Kitty />
+      <Kitty style={at(904, 84, 260, 264)} />
     </section>
   )
 }
@@ -164,75 +120,69 @@ function EQSlider({ value, active }: { value: number; active: boolean }) {
 // MARK: Плейлист
 
 function PlaylistWindow() {
-  const store = useStore(), { state, ui } = store
-  const items = store.displayItems, due = state.autoSuggest ? store.dueSuggestions : []
-  const scroller = useRef<HTMLDivElement>(null)
-  const index = Math.max(items.findIndex(i => i.id === ui.selectedID), 0)
-
-  // выбранный товар всегда виден
-  useEffect(() => {
-    const box = scroller.current, row = box?.querySelector<HTMLElement>('.row.selected')
-    if (!box || !row) return
-    const top = row.offsetTop, bottom = top + row.offsetHeight
-    if (top < box.scrollTop) box.scrollTo({ top: Math.max(top - 30, 0), behavior: 'smooth' })
-    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTo({ top: bottom - box.clientHeight, behavior: 'smooth' })
-  }, [ui.selectedID, state.sortBought, state.groupByDish, state.groupByCategory])
-
+  const store = useStore(), { state } = store
+  const [open, setOpen] = useState({ cart: true, due: false })
+  const all = store.displayItems, buy = all.filter(i => !i.bought), cart = all.filter(i => i.bought)
+  const due = state.autoSuggest ? store.dueSuggestions : [], done = all.length > 0 && !buy.length
+  const folder = (id: keyof typeof open, title: string, count: number) => (
+    <button type="button" class="press wa-folder" aria-expanded={open[id]} onClick={() => { haptic(); setOpen({ ...open, [id]: !open[id] }) }}>
+      <span aria-hidden="true">{open[id] ? '▼' : '►'}</span><b>{title}</b><small>{count}</small></button>
+  )
+  const tool = (icon: IconName, title: string, anchor: string, run: () => void) => (
+    <SkinButton edge={1.5} class="wa-tool" anchor={anchor} onClick={run}><Icon name={icon} size={17} weight={3} />{title}</SkinButton>
+  )
   return (
     <section class="window-body playlist">
-      <div class="playlist-title"><Scaled height={42}><TitleBar title="WINAMP PLAYLIST" height={42} buttons={['shade', 'close']} onClose={() => store.toggle('showPlaylist')} /></Scaled></div>
+      <div class="playlist-title"><Scaled height={48}><TitleBar title="СПИСОК ПОКУПОК" height={48} buttons={[]} /></Scaled></div>
       <div class="playlist-frame">
-        <div class="playlist-scroll" ref={scroller}>
-          {items.map((item, i) => {
-            const section = store.sectionHeader(items, i)
-            return [section && <SectionHeader key={`h-${section.id}-${i}`} section={section} />, <Row key={item.id} item={item} number={i + 1} />]
+        <div class="playlist-scroll page-scroll">
+          {!all.length && <p class="wa-empty"><b>СПИСОК ПУСТ</b>Нажмите «Добавить» и отметьте, что купить</p>}
+          {done && <p class="wa-empty"><b>ВСЁ КУПЛЕНО</b>Плейлист доиграл до конца</p>}
+          {buy.map((item, i) => {
+            const section = store.sectionHeader(buy, i)
+            return [section && <SectionHeader key={`h-${section.id}-${i}`} section={section} />, <Row key={item.id} item={item} first={item === all[0]} />]
           })}
-          {items.length === 0 && <p class="row bought">Список пуст — нажмите ADD</p>}
-          {due.length > 0 && <p class="due-title">—— КУПИТЬ СНОВА ——</p>}
-          {due.map(m => (
-            <button type="button" key={m.name} class="press row due" onClick={() => { haptic(); store.add(m.name) }}>
-              <span class="row-name">+ {m.name}</span><small>раз в {Math.round(interval(m) ?? 0)} дн</small>
-            </button>
-          ))}
+          {cart.length > 0 && folder('cart', 'КУПЛЕНО', cart.length)}
+          {open.cart && cart.map(item => <Row key={item.id} item={item} first={item === all[0]} />)}
+          {due.length > 0 && <div class="wa-due" data-anchor="again">{folder('due', 'КУПИТЬ СНОВА', due.length)}
+            <SkinButton edge={1.5} label="Эквалайзер «Купить снова»" onClick={() => store.toggle('showEqualizer')}><Led on={state.showEqualizer} />EQ</SkinButton></div>}
+          {open.due && due.length > 0 && <>
+            {due.map(m => <button type="button" key={m.name} class="press wa-row wa-again" onClick={() => { haptic(); store.add(m.name) }}>
+              <b>+</b><FoodIcon name={m.name} size={32} /><span class="row-name">{m.name}</span><small>раз в {Math.round(interval(m) ?? 0)} дн</small></button>)}
+            <button type="button" class="press wa-row wa-again" onClick={() => { haptic(); store.addDue() }}><b>+</b><u>Добавить всё</u></button>
+          </>}
         </div>
-        <div class="playlist-bar" aria-hidden="true"><i class="bevel gold" style={{ top: `calc(4px + (100% - 22px) * ${items.length > 1 ? index / (items.length - 1) : 0})` }} /></div>
       </div>
       <div class="bottom-bar">
-        <div class="status">
-          <span>{store.boughtCount}/{store.totalCount} КУПЛЕНО</span>
-          <button type="button" class={store.verdict.kind === 'over' ? 'over' : ''} onClick={() => store.show({ isEditingBudget: true })}>
-            {store.hasPrices ? `КОРЗИНА ${Math.round(store.cartTotal)}/${total(store.listTotal)}` : `ОСТАЛОСЬ ${store.leftCount}`}{store.budgetTag}
-          </button>
-        </div>
-        <div class="bar-buttons">
-          <SkinButton edge={1.5} anchor="add" label="Добавить из карточек" onClick={() => store.show({ isEditingMemory: true })}>ADD</SkinButton>
-          <SkinButton edge={1.5} anchor="rem" label="Убрать выбранный товар" onClick={() => store.remove(ui.selectedID)}>REM</SkinButton>
-          <SkinButton edge={1.5} anchor="edit" label="Изменить выбранный товар" onClick={() => store.edit(ui.selectedID)}>EDIT</SkinButton>
-          <SkinButton edge={1.5} anchor="misc" label="Меню" onClick={() => store.openMainMenu(backupActions(store))}>MISC</SkinButton>
-          <SkinButton edge={1.5} anchor="help" label="Справка" onClick={() => store.show({ showHelp: true })}>?</SkinButton>
-        </div>
+        {done ? <SkinButton edge={2} class="wa-start" onClick={() => store.finishShopping()}>Закончить поход</SkinButton>
+          : <SkinButton edge={2} class="wa-start" anchor="store" onClick={() => store.show({ isShopping: true, tip: undefined })}><Icon name="play" size={16} />Начать покупки</SkinButton>}
+        <nav class="bar-buttons">
+          {tool('plus', 'Добавить', 'add', () => store.show({ isEditingMemory: true }))}
+          {tool('fork', 'Блюда', 'dishes', () => store.show({ isViewingDishes: true, openDishID: undefined }))}
+          {tool('palette', 'Скин', 'skins', () => store.show({ isChoosingSkin: true }))}
+          {tool('help', 'Справка', 'help', () => store.show({ showHelp: true }))}
+          {tool('menu', 'Меню', 'menu', () => store.openMainMenu([
+            { title: state.showEqualizer ? 'Скрыть эквалайзер' : 'Эквалайзер «Купить снова»', icon: 'speaker', run: () => store.toggle('showEqualizer') }, ...backupActions(store)]))}
+        </nav>
       </div>
     </section>
   )
 }
 
-function Row({ item, number }: { item: ShopItem; number: number }) {
-  const store = useStore(), selected = item.id === store.ui.selectedID, cost = store.cost(item)
-  const gestures = useRowGestures(item.name, 'list', {
-    tap: () => { if (!selected) store.tapItem(item.id) },
-    tapAgain: () => { if (selected) store.edit(item.id) },
-    doubleTap: () => { store.show({ selectedID: item.id }); store.toggleBought(item.id) },
-    hold: () => store.openItemMenu(item.id),
-  })
+function Row({ item, first }: { item: ShopItem; first: boolean }) {
+  const store = useStore(), { selected, cost, drop, main } = useItemRow(item)
+  const step = (by: number, label: string) => (
+    <button type="button" class="bevel" aria-label={label} disabled={item.qty + by < 1} onClick={() => { haptic(); store.setQty(item.id, item.qty + by) }}><Icon name={by > 0 ? 'plus' : 'minus'} size={13} weight={5} /></button>
+  )
   return (
-    <div {...gestures} class={`row ${selected ? 'selected' : ''} ${item.bought ? 'bought' : ''}`} role="button" tabIndex={0}
-      aria-label={`${item.name}, ${store.qtyText(item)}${item.bought ? ', куплено' : ''}`} data-drop={key(item.name)} data-scope="list"
-      onKeyDown={e => {
-        if (e.key === 'Enter') store.edit(item.id)
-        if (e.key === ' ') { e.preventDefault(); store.show({ selectedID: item.id }); store.toggleBought(item.id) }
-      }}>
-      <span class="row-name">{number}. {item.name}</span>
-      <small>{item.bought ? `✓${cost === undefined ? '' : ` ${rub(cost)}`}` : store.qtyText(item)}</small>
+    <div class={`wa-row ${selected ? 'selected' : ''} ${item.bought ? 'bought' : ''}`} {...drop}>
+      <button type="button" role="checkbox" aria-checked={item.bought} aria-label={`${item.name} — куплено`} class="press wa-check" data-anchor={first ? 'checkbox' : undefined}
+        onClick={() => { haptic(); store.toggleBought(item.id) }}><i /></button>
+      <div {...main} class="wa-main">
+        <FoodIcon name={item.name} size={32} /><span class="row-name">{item.name}</span>
+        <small>{!selected && <b>{item.qty} шт</b>}{cost !== undefined && <span>{rub(cost)}</span>}</small>
+      </div>
+      {selected && <span class="wa-step" data-anchor="qty">{step(-1, 'Меньше')}<b>{item.qty}</b>{step(1, 'Больше')}</span>}
     </div>
   )
 }

@@ -74,7 +74,7 @@
 .round.buy i { background: #2E9E2A; }
 .round.back i { background: #8A93B0; }
 
-.sims-news { display: flex; gap: 10px; padding: 12px 12px 12px 24px; border: 0 solid; border-image: url("/sims/pod_news.webp") 40 170 40 40 fill / 40px 135px 40px 40px; }
+.sims-news { display: flex; gap: 10px; padding: 12px 12px 12px 42px; border: 0 solid; border-image: url("/sims/pod_news.webp") 40 170 40 40 fill / 40px 135px 40px 40px; }
 .sims-news > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .sims .sims-news h2 { color: var(--ink); text-shadow: none; }
 .sims-news p { font-weight: 400; }

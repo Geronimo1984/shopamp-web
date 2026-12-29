@@ -43,21 +43,12 @@ export const Led = ({ on, small }: { on: boolean; small?: boolean }) =>
 
 const GLYPHS = {
   play: 'M0 0L60 28L0 56Z',
-  prev: 'M0 0H12V56H0ZM60 0L18 28L60 56Z',
-  next: 'M0 0L42 28L0 56ZM48 0H60V56H48Z',
   pause: 'M0 0H21.6V56H0ZM38.4 0H60V56H38.4Z',
   stop: 'M5 3H55V53H5Z',
-  eject: 'M0 33.6L30 0L60 33.6ZM0 42.6H60V56H0Z',
 }
 export type GlyphKind = keyof typeof GLYPHS
 export const Glyph = ({ kind, class: cls, style }: { kind: GlyphKind; class?: string; style?: CSSProperties }) => (
   <svg viewBox="0 0 60 56" class={cls} style={style} preserveAspectRatio="none" aria-hidden="true"><path d={GLYPHS[kind]} /></svg>
-)
-export const RepeatGlyph = () => (
-  <svg viewBox="0 0 24 24" width="62" height="62" aria-hidden="true" fill="none" stroke="#252E5E" stroke-width="3" stroke-linejoin="round">
-    <path d="M4 12V10a3.5 3.5 0 0 1 3.500-3.500H17M20 12v2a3.500 3.500 0 0 1-3.500 3.500H7" />
-    <path d="M15.500 2.500L20.500 6.500L15.500 10.500ZM8.500 13.500L3.500 17.500L8.500 21.500Z" fill="#252E5E" stroke-width="1" />
-  </svg>
 )
 export const BOLT = 'M62 0L12 56H44L26 100L88 40H56L80 0Z'
 export const Bolt = ({ class: cls }: { class?: string }) => <svg viewBox="0 0 100 100" class={cls} preserveAspectRatio="none" aria-hidden="true"><path d={BOLT} /></svg>
@@ -173,7 +164,7 @@ export function Marquee({ text, maxChars, size }: { text: string; maxChars: numb
 }
 
 /** Спектр под цифрами */
-export function Visualizer({ playing }: { playing: boolean }) {
+export function Visualizer({ playing, style = at(42, 96, 358, 84) }: { playing: boolean; style?: CSSProperties }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const W = 358, H = 84, dot = 3
   useFrames(90, playing && !useStore().windowOpen, t => {
@@ -194,39 +185,5 @@ export function Visualizer({ playing }: { playing: boolean }) {
       c.fillRect(8 + i * barW, H - dot * 2 - h, barW - 4, h)
     }
   })
-  return <canvas ref={ref} key={String(playing)} width={W} height={H} style={at(42, 96, W, H)} aria-hidden="true" />
-}
-
-interface SliderProps {
-  value: number
-  track: [string, string, string]
-  thumb?: number
-  style: CSSProperties
-  anchor?: string
-  label: string
-  valueText?: string
-  onChange: (v: number) => void
-  onStep?: (step: number) => void
-  onEnd?: () => void
-}
-export function HSlider({ value, track, thumb = 58, style, anchor, label, valueText, onChange, onStep, onEnd }: SliderProps) {
-  const drag = (e: PointerEvent) => {
-    const el = e.currentTarget as HTMLElement, r = el.getBoundingClientRect()
-    const half = (thumb / 2) * (r.width / el.offsetWidth)
-    onChange(Math.min(Math.max((e.clientX - r.left - half) / (r.width - half * 2), 0), 1))
-  }
-  return (
-    <div class="slider" style={style} data-anchor={anchor} role="slider" tabIndex={0} aria-label={label}
-      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} aria-valuetext={valueText}
-      onPointerDown={e => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); drag(e) }}
-      onPointerMove={e => { if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) drag(e) }}
-      onPointerUp={onEnd} onPointerCancel={onEnd}
-      onKeyDown={e => {
-        const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
-        if (step && onStep) { e.preventDefault(); onStep(step) }
-      }}>
-      <i class="slider-track" style={{ background: `linear-gradient(${track.join()})` }} />
-      <i class="bevel slider-thumb" style={{ width: `${thumb}px`, left: `calc((100% - ${thumb}px) * ${Math.min(Math.max(value, 0), 1)})` }}><b /><b /><b /></i>
-    </div>
-  )
+  return <canvas ref={ref} key={String(playing)} width={W} height={H} style={style} aria-hidden="true" />
 }

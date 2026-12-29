@@ -137,7 +137,7 @@
 [data-skin=aero] .overlay { background: rgb(0 0 0 / .35); }
 [data-skin=aero] .dialog { max-width: 370px; overflow: hidden; background: #ECE9D8; border: 2px solid #0831D9; border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / .4); }
 [data-skin=aero] .win-title { flex: none; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 5px 0 8px; font-size: 14px; color: #fff; text-shadow: 1px 1px 0 rgb(0 0 0 / .5); background: linear-gradient(#3C8CF8, #0A5FE6, #0553DA, #0B5EE0); }
-[data-skin=aero] .win-close { width: 27px; height: 26px; border: 1px solid #fff; border-radius: 4px; background: linear-gradient(#EE9277, #C8391B); }
+[data-skin=aero] .win-close { margin-left: auto; width: 27px; height: 26px; border: 1px solid #fff; border-radius: 4px; background: linear-gradient(#EE9277, #C8391B); }
 [data-skin=aero] :is(.dialog-black, .black-list) { background: #fff; border: 1px solid #7F9DB9; }
 [data-skin=aero] .black-list { padding: 0; }
 [data-skin=aero] :is(.chip, .field, .icon-button, .card, .tile, .cut) { border-width: 1px; }

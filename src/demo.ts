@@ -24,7 +24,6 @@ export function demoStore(): ShopStore {
     { id: L.uuid(), name: 'Салат с фетой', emoji: '🥗', ingredients: ['Огурцы', 'Помидоры черри', 'Фета', 'Маслины'], note: 'Нарезать огурцы и черри, добавить фету кубиками и маслины. Заправить оливковым маслом, щепотка орегано.' },
     { id: L.uuid(), name: 'Гречка с курицей', emoji: '🍲', ingredients: ['Гречка', 'Куриное филе', 'Сметана', 'Чеснок'], note: 'Филе обжарить с чесноком, потушить в сметане 10 минут, подать с гречкой.' },
   ]
-  store.state.showEqualizer = true
   store.show({ pricePrompt: undefined, selectedID: store.state.items.find(i => i.name === 'Бананы')?.id })
   return store
 }

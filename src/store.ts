@@ -1,10 +1,11 @@
+import type { IconName } from './ui/icons'
 import { BASE_CARDS, CATEGORIES, TIPS, USER_LIST } from './data'
 import type { SkinID } from './data'
 import { skinById } from './skins/list'
 import * as L from './logic'
 import type { Category, Dish, ItemMemory, SavedState, ShopItem } from './logic'
 
-export interface MenuAction { title: string; emoji?: string; checked?: boolean; destructive?: boolean; run: () => void }
+export interface MenuAction { title: string; icon?: IconName; emoji?: string; /** открывает подменю */ more?: boolean; checked?: boolean; destructive?: boolean; run: () => void }
 export interface SkinMenu { title: string; actions: MenuAction[] }
 export interface ListSection { id: string; emoji: string; title: string; dishID?: string }
 export type Verdict = { kind: 'none' } | { kind: 'fits' | 'over'; by: number }
@@ -126,6 +127,8 @@ export class ShopStore {
 
   memory(name: string): ItemMemory | undefined { return this.state.memory[L.key(name)] }
   icon(name: string) { return this.state.iconOverrides[L.key(name)] ?? L.guessIcon(name) }
+  /** Значок выбран вручную, а не совпадает с угаданным */
+  hasOwnIcon(name: string) { const own = this.state.iconOverrides[L.key(name)]; return own !== undefined && own !== L.guessIcon(name) }
   category(name: string): Category { return L.categoryById(this.memory(name)?.category) ?? L.guessCategory(name) }
 
   get cards() { return Object.values(this.state.memory).sort((a, b) => byName(a.name, b.name)) }
@@ -225,7 +228,7 @@ export class ShopStore {
     const next = this.regulars[0], days = next && L.daysLeft(next)
     if (names.length) this.notify('Добавлено из «Купить снова»: ' + names.join(', '))
     else if (next && days !== undefined) this.notify(`Пока ничего не заканчивается. Ближайшее: ${next.name} через ${Math.max(days, 1)} дн`)
-    else this.notify('«Купить снова» пока пуст. Задайте товарам, как часто вы их покупаете: меню → «Подобрать из карточек товаров»')
+    else this.notify('«Купить снова» пока пуст. Задайте товарам, как часто вы их покупаете: меню → «Карточки товаров…»')
     return names.length
   }
 
@@ -458,11 +461,11 @@ export class ShopStore {
   }
   deleteDish(d: Dish) {
     this.show({ menu: { title: `Удалить блюдо «${d.name}»?`, actions: [
-      { title: 'Удалить блюдо (карточки товаров останутся)', destructive: true, run: () => {
+      { title: 'Удалить блюдо (карточки товаров останутся)', icon: 'trash', destructive: true, run: () => {
         this.change(s => { s.dishes = s.dishes.filter(x => x.id !== d.id) })
         this.notify(`Блюдо «${d.name}» удалено`)
       } },
-      { title: 'Отмена', run: () => {} },
+      { title: 'Отмена', icon: 'x', run: () => {} },
     ] } })
   }
   addDishToList(d: Dish) {
@@ -511,7 +514,7 @@ export class ShopStore {
       }),
     ].slice(0, 6)
     actions.push({ title: 'Новое блюдо из этих продуктов', emoji: '➕', run: () => this.newDish([target, dragged]) })
-    actions.push({ title: 'Отмена', run: () => {} })
+    actions.push({ title: 'Отмена', icon: 'x', run: () => {} })
     this.show({ menu: { title: `${target} + ${dragged}`, actions } })
   }
 
@@ -528,22 +531,38 @@ export class ShopStore {
     action.run()
   }
 
-  openMainMenu(backup: MenuAction[] = []) {
-    const s = this.state
+  /** extra — пункты, которые есть только у этого скина или в веб-версии; попадают в «Ещё» */
+  openMainMenu(extra: MenuAction[] = []) {
+    const back: MenuAction = { title: 'Назад', icon: 'left', run: () => this.openMainMenu(extra) }
     this.show({ menu: { title: 'Меню', actions: [
-      { title: 'Изменить выбранный товар…', run: () => this.edit(this.ui.selectedID) },
-      { title: 'Подобрать из карточек товаров…', run: () => this.show({ isEditingMemory: true }) },
-      { title: 'Блюда и рецепты…', run: () => this.show({ isViewingDishes: true, openDishID: undefined }) },
-      { title: 'Бюджет похода…', run: () => this.show({ isEditingBudget: true }) },
-      { title: 'Добавить всё, что пора купить', run: () => this.addDue() },
-      { title: 'Новый поход (список по срокам)', run: () => this.startNewTrip() },
-      { title: s.sortBought ? 'Не сортировать купленное' : 'Купленное — в конец', run: () => this.toggle('sortBought') },
-      { title: s.groupByDish ? 'Список по отделам (не по блюдам)' : 'Список по блюдам', run: () => this.toggleGroupByDish() },
-      { title: s.groupByCategory ? 'Не группировать по отделам' : 'Группировать по отделам', run: () => this.toggle('groupByCategory') },
-      { title: 'Сменить скин…', run: () => this.show({ isChoosingSkin: true }) },
-      ...backup,
-      { title: 'Справка', run: () => this.show({ showHelp: true }) },
-      { title: 'Очистить список', destructive: true, run: () => this.clearAll() },
+      { title: 'Новый поход', icon: 'cart', run: () => this.startNewTrip() },
+      { title: 'Добавить, что пора купить', icon: 'reload', run: () => this.addDue() },
+      { title: 'Карточки товаров…', icon: 'stack', run: () => this.show({ isEditingMemory: true }) },
+      { title: 'Блюда и рецепты…', icon: 'fork', run: () => this.show({ isViewingDishes: true, openDishID: undefined }) },
+      { title: 'Бюджет похода…', icon: 'wallet', run: () => this.show({ isEditingBudget: true }) },
+      { title: 'Вид списка', icon: 'grid', more: true, run: () => this.openViewMenu(back) },
+      { title: 'Ещё', icon: 'dots', more: true, run: () => this.show({ menu: { title: 'Ещё', actions: [back, ...extra,
+        { title: 'Сменить скин…', icon: 'palette', run: () => this.show({ isChoosingSkin: true }) },
+        { title: 'Справка', icon: 'help', run: () => this.show({ showHelp: true }) },
+      ] } }) },
+      { title: 'Очистить список', icon: 'trash', destructive: true, run: () => this.clearAll() },
+    ] } })
+  }
+
+  /** Меню остаётся открытым: видно, как меняется отметка, и можно сразу выбрать другое */
+  private openViewMenu(back: MenuAction) {
+    const { groupByDish, groupByCategory, sortBought } = this.state
+    const then = (act: () => void) => () => { act(); this.openViewMenu(back) }
+    const group = (dish: boolean, category: boolean) => then(() => {
+      if (dish !== groupByDish) this.toggleGroupByDish()
+      if (!dish) this.change(s => { s.groupByCategory = category })
+    })
+    this.show({ menu: { title: 'Вид списка', actions: [
+      back,
+      { title: 'По отделам', icon: 'grid', checked: !groupByDish && groupByCategory, run: group(false, true) },
+      { title: 'По блюдам', icon: 'fork', checked: groupByDish, run: group(true, false) },
+      { title: 'Одним списком', icon: 'menu', checked: !groupByDish && !groupByCategory, run: group(false, false) },
+      { title: 'Купленное — в конце', icon: 'sort', checked: sortBought, run: then(() => this.toggle('sortBought')) },
     ] } })
   }
 
@@ -551,11 +570,11 @@ export class ShopStore {
     const item = this.item(id)
     if (!item) return
     this.show({ selectedID: id, menu: { title: item.name, actions: [
-      { title: 'Изменить…', run: () => this.edit(id) },
-      { title: item.bought ? 'Не куплено' : 'Куплено', run: () => this.toggleBought(id) },
-      { title: '+1 шт', run: () => this.setQty(id, item.qty + 1) },
-      { title: '−1 шт', run: () => this.setQty(id, item.qty - 1) },
-      { title: 'Убрать из списка (карточка останется)', destructive: true, run: () => this.remove(id) },
+      { title: 'Изменить…', icon: 'pencil', run: () => this.edit(id) },
+      { title: item.bought ? 'Не куплено' : 'Куплено', icon: item.bought ? 'undo' : 'check', run: () => this.toggleBought(id) },
+      { title: '+1 шт', icon: 'plus', run: () => this.setQty(id, item.qty + 1) },
+      { title: '−1 шт', icon: 'minus', run: () => this.setQty(id, item.qty - 1) },
+      { title: 'Убрать из списка (карточка останется)', icon: 'trash', destructive: true, run: () => this.remove(id) },
     ] } })
   }
 

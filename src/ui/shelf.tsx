@@ -8,6 +8,7 @@ import { clamp, rub, total } from '../logic'
 import type { ShopItem } from '../logic'
 import { haptic } from '../winamp/parts'
 import { Icon } from './icons'
+import { Emoji } from './onebit'
 import { FoodIcon } from './windows'
 
 /** Сколько тянуть карточку, чтобы она упала; скорость броска, px/мс */
@@ -152,7 +153,7 @@ export function Shelf({ back, front, words = { to: 'В тележку', at: 'в 
             onClick={() => { haptic(); setOpened(item.bought); const list = item.bought ? taken : left; go(list.indexOf(item), list) }}>
             <FoodIcon name={item.name} size={30} />{item.bought && <i><Icon name="check" size={9} weight={4} /></i>}</button>))}
       </div>
-      <p class="shelf-title">{inCart ? `Уже ${words.at}` : section ? <><span class="emoji">{section.emoji}</span> {section.title}</> : left.length ? 'На полке' : ''}</p>
+      <p class="shelf-title">{inCart ? `Уже ${words.at}` : section ? <><Emoji>{section.emoji}</Emoji> {section.title}</> : left.length ? 'На полке' : ''}</p>
       <div ref={stage} class={`shelf-stage ${drag ? 'dragging' : ''}`} role="group" tabIndex={0} aria-label={inCart ? `Товары ${words.at}: вверх — вернуть в список` : `Товары на полке: вниз — ${words.to.toLowerCase()}`}
         onPointerDown={down} onKeyDown={keys}>
         {!items.length && <div class="shelf-empty">{all.length ? <><b>Всё {words.at}!</b>Можно на кассу</> : <><b>Список пуст</b>Вернитесь в меню и добавьте товары</>}</div>}
@@ -185,7 +186,7 @@ export function Shelf({ back, front, words = { to: 'В тележку', at: 'в 
 
 function Card({ item }: { item: ShopItem }) {
   const store = useStore(), cost = store.cost(item)
-  return <><FoodIcon name={item.name} size={104} /><b class="shelf-name">{item.name}</b><span class="shelf-info">{item.qty} шт{cost !== undefined && ` · ${rub(cost)}`}</span></>
+  return <><FoodIcon name={item.name} size={104} /><b class={`shelf-name ${item.name.length > 24 ? 'long' : ''}`}>{item.name}</b><span class="shelf-info">{item.qty} шт{cost !== undefined && ` · ${rub(cost)}`}</span></>
 }
 
 /** Отпущенная карточка: падает в тележку или улетает обратно в список */

@@ -4,9 +4,10 @@ import { useStore } from '../app'
 import { HELP, HELP_COMMON } from '../data'
 import { skinById } from '../skins/list'
 import type { MenuAction, SkinMenu } from '../store'
+import { FOOD_SKINS, ownFood } from './food'
 import { haptic, SkinButton, TitleBar } from '../winamp/parts'
 import { Icon, Plumbob, XPFlag } from './icons'
-import type { IconName } from './icons'
+import { oneBit } from './onebit'
 
 interface DialogProps { title: string; onClose: () => void; plain?: boolean; class?: string; children: ComponentChildren }
 
@@ -65,50 +66,42 @@ export function Button({ primary, class: cls = '', onClick, children, label, anc
     onClick={() => { haptic(); onClick() }}><span>{children}</span></button>
 }
 
-/** Картинки для пиксельного скина: уменьшены до 24 точек, растягиваются без сглаживания */
+/** Картинки из крупных точек, растягиваются без сглаживания: на Mac — чёрно-белые */
 const pixelated = new Map<string, string>()
-function pixelate(img: HTMLImageElement, url: string) {
+function pixelate(img: HTMLImageElement, key: string, dots: number, color: boolean) {
   if (img.src.startsWith('data:')) return
   const c = document.createElement('canvas')
-  c.width = c.height = 24
+  c.width = c.height = dots
   const g = c.getContext('2d')!
   g.imageSmoothingQuality = 'high'
-  g.drawImage(img, 0, 0, 24, 24)
-  pixelated.set(url, c.toDataURL())
-  img.src = pixelated.get(url)!
+  g.drawImage(img, 0, 0, dots, dots)
+  oneBit(g, dots, dots, color)
+  pixelated.set(key, c.toDataURL())
+  img.src = pixelated.get(key)!
 }
 
 export const FoodIcon = ({ name, asset, size }: { name: string; asset?: string; size: number }) => {
-  const store = useStore(), pixel = store.skin === 'pixel', url = `./food/${asset ?? store.icon(name)}.webp`
-  return <img class="food" src={(pixel && pixelated.get(url)) || url} width={size} height={size} alt="" draggable={false} loading="lazy"
-    onLoad={pixel ? e => pixelate(e.currentTarget, url) : undefined} />
+  const store = useStore(), { skin } = store, mac = skin === 'mac', color = mac && store.ui.isShopping, dots = mac ? (size > 44 ? 52 : 34) : 0, own = FOOD_SKINS.includes(skin)
+  const url = `./${own ? `${skin}/` : ''}food/${asset ?? ((own && !store.hasOwnIcon(name) && ownFood(name)) || store.icon(name))}.webp`, key = `${skin} ${dots} ${color} ${url}`
+  return <img class="food" key={key} src={(dots && pixelated.get(key)) || url} width={size} height={size} alt="" draggable={false} loading="lazy"
+    onLoad={dots ? e => pixelate(e.currentTarget, key, dots, color) : undefined} />
 }
 
 // MARK: Меню
 
-const MENU_ICONS: [string, IconName][] = [
-  ['блюд', 'fork'], ['отдел', 'grid'], ['подобрать', 'stack'], ['новый поход', 'cart'], ['изменить', 'pencil'], ['добавить', 'reload'],
-  ['настроить', 'gear'], ['закончить', 'power'], ['купленное', 'sort'], ['сортир', 'sort'], ['скин', 'palette'], ['справка', 'help'],
-  ['очистить', 'trash'], ['удалить', 'trash'], ['куплено', 'check'], ['+1', 'plus'], ['−1', 'minus'], ['отмена', 'x'],
-]
-const menuIcon = (title: string) => MENU_ICONS.find(([word]) => title.toLowerCase().includes(word))?.[1]
-
 export function MenuWindow({ menu }: { menu: SkinMenu }) {
-  const store = useStore(), { skin } = store, hasEmoji = menu.actions.some(a => a.emoji)
+  const store = useStore(), { skin } = store, pictures = menu.actions.some(a => a.icon || a.emoji)
   const close = () => store.show({ menu: undefined }), long = menu.actions.some(a => a.title.length > 24)
   const run = (a: MenuAction) => { haptic(); store.runMenu(a) }
   if (skin === 'sims' && menu.actions.length <= 8 && !long) return <SimsPie menu={menu} run={run} close={close} />
   return (
     <Dialog title={menu.title} onClose={close} class={`menu ${long ? '' : 'short'}`}>
-      {menu.actions.map(a => {
-        const icon = skin === 'aero' && !a.emoji ? menuIcon(a.title) : undefined
-        return (
-          <button type="button" key={a.title} class={`press menu-row ${a.destructive ? 'destructive' : ''} ${a.checked ? 'checked' : ''}`} onClick={() => run(a)}>
-            {(hasEmoji || skin === 'aero') && <span class="menu-emoji">{icon ? <Icon name={icon} size={17} weight={2.6} /> : a.emoji}</span>}
-            <span>{a.title}{skin === 'mac' && a.destructive && '  ⚠'}</span>{a.checked && skin !== 'sims' && <b>✓</b>}
-          </button>
-        )
-      })}
+      {menu.actions.map(a => (
+        <button type="button" key={a.title} class={`press menu-row ${a.destructive ? 'destructive' : ''} ${a.checked ? 'checked' : ''}`} onClick={() => run(a)}>
+          {pictures && <span class="menu-emoji">{a.icon ? <Icon name={a.icon} size={17} weight={2.6} /> : a.emoji}</span>}
+          <span>{a.title}{skin === 'mac' && a.destructive && '  ⚠'}</span>{a.checked && skin !== 'sims' && <b>✓</b>}{a.more && <b class="more">›</b>}
+        </button>
+      ))}
     </Dialog>
   )
 }
@@ -144,7 +137,7 @@ export function Toast({ text }: { text: string }) {
 }
 
 const WEB_HELP = [
-  'Веб-версия: список хранится только в этом браузере и сам на другие устройства не переносится. Меню → «Сохранить копию в файл…» — резервная копия, «Загрузить копию из файла…» — вернуть её здесь или на другом устройстве.',
+  'Веб-версия: список хранится только в этом браузере и сам на другие устройства не переносится. Меню → «Ещё» → «Сохранить копию в файл…» — резервная копия, «Загрузить копию из файла…» — вернуть её здесь или на другом устройстве.',
   'Поставить как приложение: на iPhone в Safari — «Поделиться» → «На экран «Домой»»; в Chrome — меню → «Установить». После этого работает без интернета.',
 ]
 

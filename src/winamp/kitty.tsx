@@ -1,4 +1,5 @@
-import { useRef } from 'preact/hooks'
+import type { CSSProperties } from 'preact'
+import { useEffect, useRef } from 'preact/hooks'
 import { useStore } from '../app'
 import { AttentionBadge } from '../ui/assistant'
 import { at, haptic, useFrames } from './parts'
@@ -7,16 +8,22 @@ const S = 260
 const EYES = [0.285, 0.635]
 const TIP = { x: 0.262 * S, y: 0.688 * S }
 
-/** Kitty — помощник скина: моргает, дышит, дымит, подпрыгивает, когда говорит (KittySmoker.swift) */
-export function Kitty() {
+/** Kitty — помощник скина: моргает, дышит, дымит, подпрыгивает, когда говорит (KittySmoker.swift). happy — счётчик покупок: в магазине Kitty радуется каждой */
+export function Kitty({ style, happy }: { style: CSSProperties; happy?: number }) {
   const store = useStore()
   const canvas = useRef<HTMLCanvasElement>(null), image = useRef<HTMLImageElement>(null), box = useRef<HTMLSpanElement>(null)
+
+  const jumped = useRef(0), seen = useRef(happy)
+  useEffect(() => {
+    if ((happy ?? 0) > (seen.current ?? 0)) jumped.current = Date.now()
+    seen.current = happy
+  }, [happy])
 
   useFrames(1000 / 24, !store.windowOpen, t => {
     const c = canvas.current?.getContext('2d')
     if (!c || !image.current || !box.current) return
     const cycle = t % 5, inhale = cycle < 1.2 ? Math.sin((cycle / 1.2) * Math.PI) : 0
-    const talk = (Date.now() - store.assistantTalking) / 1000
+    const talk = (Date.now() - Math.max(store.assistantTalking, jumped.current)) / 1000
     box.current.style.transform = talk < 0.4 ? `translateY(${-Math.sin((talk / 0.4) * Math.PI) * 18}px)` : ''
     image.current.style.transform = `scaleY(${1 + Math.sin(t * 1.6) * 0.012})`
 
@@ -54,14 +61,16 @@ export function Kitty() {
     }
   })
 
+  const portrait = <span ref={box}>
+    <img ref={image} src="./kitty.webp" alt="" draggable={false} />
+    <canvas ref={canvas} width={S} height={S} />
+  </span>
+  if (happy !== undefined) return <div class="kitty" style={style} aria-hidden="true">{portrait}</div>
   return (<>
-    <button type="button" class="press kitty" style={at(904, 556, S, S)} data-anchor="kitty" aria-label="Kitty — подсказать, что делают кнопки"
+    <button type="button" class="press kitty" style={style} data-anchor="kitty" aria-label="Kitty — подсказать, что делают кнопки"
       onClick={() => { haptic(); store.showNextTip() }}>
-      <span ref={box}>
-        <img ref={image} src="./kitty.webp" alt="" draggable={false} />
-        <canvas ref={canvas} width={S} height={S} />
-      </span>
+      {portrait}
     </button>
-    <AttentionBadge style={at(1090, 492, 110, 110)} big />
+    <AttentionBadge style={at(1086, 252, 110, 110)} big />
   </>)
 }
