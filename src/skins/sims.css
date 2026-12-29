@@ -33,8 +33,9 @@
 .logo-orbit { position: absolute; left: 44.800%; top: 24%; color: #F8FFD0; animation: orbit 3.500s linear infinite; }
 .logo-orbit .icon { margin: -3px; }
 @keyframes orbit { 0%, to { transform: translate(7px, 0); } 25% { transform: translate(0, 3.600px); } 50% { transform: translate(-7px, 0); } 75% { transform: translate(0, -3.600px); } }
-.logo-sweep { position: absolute; inset: -20% auto -20% -40%; width: 22%; rotate: 25deg; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .45), transparent); animation: logo-sweep 5s infinite; }
-@keyframes logo-sweep { 0% { left: -40%; } 24%, to { left: 125%; } }
+/* блик — фон внутри собственного круга: Safari не обрезает анимированных детей по скруглению родителя */
+.logo-sweep { position: absolute; inset: 3%; border-radius: 50%; background: linear-gradient(115deg, transparent 46.500%, rgb(255 255 255 / .45) 50%, transparent 53.500%) 100% 0 / 300% 100% no-repeat; animation: logo-sweep 5s infinite; }
+@keyframes logo-sweep { 0% { background-position-x: 100%; } 24%, to { background-position-x: 0%; } }
 /* баннер — окно в магазин: тот же фон и тележка, что в режиме покупок */
 .sims-banner { position: relative; height: 232px; overflow: hidden; color: #fff; border: 2px solid #1C4283; border-radius: 10px; background: #b4b9da url("/sims/store_bg.webp") 50% 88% / 112% auto no-repeat; box-shadow: inset 0 0 0 1.500px rgb(255 255 255 / .45); }
 .sims-banner .sims-logo { position: absolute; left: 8px; top: 8px; margin: 0; }
