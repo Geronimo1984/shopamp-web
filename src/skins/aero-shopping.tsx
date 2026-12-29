@@ -14,8 +14,11 @@ const offset = (d: number) => Math.sin(clamp(d * 0.38, -1.45, 1.45)) / 0.38 * RO
 /** За краями списка барабан тянется с сопротивлением */
 const rubber = (x: number, max: number) => x < 0 ? -(Math.pow(-x, 0.7)) * 0.5 : x > max ? max + Math.pow(x - max, 0.7) * 0.5 : x
 
+/** На барабане некупленные всегда впереди, купленные — в конце */
+const drumOrder = (items: ShopItem[]) => [...items.filter(i => !i.bought), ...items.filter(i => i.bought)]
+
 export function AeroShopping() {
-  const store = useStore(), items = store.displayItems, { selectedID } = store.ui
+  const store = useStore(), items = drumOrder(store.displayItems), { selectedID } = store.ui
   const done = store.totalCount > 0 && store.leftCount === 0
   const current = items.find(i => i.id === selectedID) ?? items[0]
   const section = !done && store.isGrouped && current ? store.section(current.name) : undefined
@@ -42,7 +45,11 @@ export function AeroShopping() {
 function Drum({ items }: { items: ShopItem[] }) {
   const store = useStore(), box = useRef<HTMLDivElement>(null)
   const indexOf = (id?: string) => items.findIndex(i => i.id === id)
-  const [wheel, setWheel] = useState(() => Math.max(indexOf(store.ui.selectedID), 0))
+  const [wheel, setWheel] = useState(() => {
+    // открываем на выбранном товаре, а если он уже куплен — на первом некупленном
+    const index = Math.max(indexOf(store.ui.selectedID), 0)
+    return items[index]?.bought ? 0 : index
+  })
   const [swipe, setSwipe] = useState<{ id: string; x: number }>()
   const [grabbed, setGrabbed] = useState(false), [hint, setHint] = useState(false)
   const position = useRef(wheel), frame = useRef(0)
@@ -65,7 +72,11 @@ function Drum({ items }: { items: ShopItem[] }) {
     }
     frame.current = requestAnimationFrame(tick)
   }
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  useEffect(() => {
+    const item = items[position.current]
+    if (item && item.id !== store.ui.selectedID) store.show({ selectedID: item.id })
+    return () => cancelAnimationFrame(frame.current)
+  }, [])
   useEffect(() => {
     if (!hint) return
     const id = setTimeout(() => setHint(false), 3000)
@@ -83,9 +94,12 @@ function Drum({ items }: { items: ShopItem[] }) {
   const mark = (item: ShopItem, bought: boolean) => {
     if (item.bought === bought) return
     haptic()
+    const index = indexOf(item.id)
     store.setBought(item.id, bought)
-    const next = bought && store.ui.selectedID === item.id ? store.displayItems.find(i => !i.bought) : undefined
-    if (next) select(store.displayItems.indexOf(next), next.id)
+    if (!bought || store.ui.selectedID !== item.id || !store.leftCount) return
+    // купленный упал в конец — на его место встаёт следующий, барабан остаётся где был
+    const next = Math.min(index, store.leftCount - 1)
+    select(next, drumOrder(store.displayItems)[next]!.id)
   }
   const select = (index: number, id = items[index]!.id) => { store.show({ selectedID: id }); spin(index) }
   /** Товар под пальцем */

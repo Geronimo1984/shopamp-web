@@ -1,5 +1,5 @@
 // Скин «Pixel Moon»: пастельный пиксельный инвентарь и лунная магия (PixelSkinView.swift)
-import type { ComponentChildren } from 'preact'
+import type { ComponentChildren, CSSProperties } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useStore } from '../app'
 import { interval, rub, total } from '../logic'
@@ -12,7 +12,8 @@ import type { IconName } from '../ui/icons'
 import { SectionHeader } from '../ui/section'
 import { FoodIcon } from '../ui/windows'
 import { haptic } from '../winamp/parts'
-import { CraneMachine, KirbyRider, LunaCat, MoonRoom, RingPlanet, SparkleBurst } from './pixel-art'
+import { PixelShopping } from './pixel-shopping'
+import { CraneMachine, KirbyRider, LunaCat, RingPlanet, SparkleBurst } from './pixel-art'
 
 type Tab = 'all' | 'buy' | 'cart' | 'due'
 const TABS: [Tab, string][] = [['all', 'ВСЁ'], ['buy', 'КУПИТЬ'], ['cart', 'КОРЗИНА'], ['due', 'СНОВА']]
@@ -41,37 +42,41 @@ export function PixelSkin() {
     const more = store.boughtCount > bought.current
     bought.current = store.boughtCount
     if (!more) return
-    if (store.leftCount) fire('+1 В РЮКЗАК!')
-    else fire('ЛУННАЯ ПРИЗМА,\nДАЙ МНЕ СИЛУ!\n✦ ВСЁ КУПЛЕНО ✦', true)
+    if (store.leftCount) { if (!store.ui.isShopping) fire('+1 В РЮКЗАК!'); return setDisc(store.ui.isShopping ? 0 : Date.now()) }
+    fire('ЛУННАЯ ПРИЗМА,\nДАЙ МНЕ СИЛУ!\n✦ ВСЁ КУПЛЕНО ✦', true)
     setDisc(Date.now())
   }, [store.boughtCount])
 
   const cards = () => store.show({ isEditingMemory: true })
-  const tool = (icon: IconName, title: string, anchor: string, run: () => void) => <PxButton anchor={anchor} onClick={run}><Icon name={icon} size={13} weight={5} />{title}</PxButton>
+  const tool = (icon: IconName, title: string, anchor: string, run: () => void) => <PxButton anchor={anchor} onClick={run}><Icon name={icon} size={17} weight={4} /><span>{title}</span></PxButton>
   const crane = () => { const n = store.addDue(); if (n) fire(`+${n} КУПИТЬ СНОВА`) }
   const lively = store.leftCount > 0
   return (
     <main class="pixel">
-      <div class="pixel-page page-scroll full-page">
+      {store.ui.isShopping ? <PixelShopping /> : <div class="pixel-page page-scroll full-page">
         <section class="px-window">
           <header><i /><i /><i /><b>SHOPAMP'S LIL' BAG</b></header>
-          <div class="moon-scene">
-            <MoonRoom />
-            <div class="px night-panel" data-anchor="planet"><RingPlanet fast={lively} onTap={() => { haptic(); fire('ЛУННАЯ ПРИЗМА,\nДАЙ МНЕ СИЛУ!', true) }} /><KirbyRider lively={lively} /></div>
-            <div class="luna" data-anchor="luna"><button type="button" aria-label="Луна — подсказать, что делают кнопки" onClick={() => { haptic(); store.showNextTip() }}><LunaCat /></button>
-              <AttentionBadge style={{ right: '-6px', top: '-22px' }} /></div>
-            <div class="crane-box" data-anchor="crane"><div class="px crane-frame"><CraneMachine onTap={crane} /></div><b>КУПИТЬ СНОВА: {store.dueSuggestions.length}</b></div>
+          {/* комната — картинка с прозрачными стёклами: планета и Кирби летят за окном */}
+          <div class="moon-scene"><div class="moon-stage">
+            <div class="night-sky" />
+            <div class="night-panel" data-anchor="planet"><RingPlanet fast={lively} onTap={() => { haptic(); fire('ЛУННАЯ ПРИЗМА,\nДАЙ МНЕ СИЛУ!', true) }} /><KirbyRider lively={lively} /></div>
+            <img class="home-room" src="./pixel/home.webp" alt="" draggable={false} />
+            <div class="luna" data-anchor="luna"><button type="button" aria-label="Луна — подсказать, что делают кнопки" onClick={() => { haptic(); store.showNextTip() }}><LunaCat hop={store.assistantTalking} /></button>
+              <AttentionBadge style={{ left: '-14px', right: 'auto', top: '-8px' }} /></div>
+            <div class="crane-box" data-anchor="crane"><CraneMachine onTap={crane} />{store.dueSuggestions.length > 0 && <b>+{store.dueSuggestions.length}</b>}</div>
+          </div>
+            <PxButton look="pink" anchor="store" onClick={() => store.show({ isShopping: true, tip: undefined })}><Icon name="cart" size={17} weight={4} />НАЧАТЬ ПОКУПКИ</PxButton>
           </div>
         </section>
         <nav class="px-tools">
-          {tool('plus', 'ДОБАВИТЬ', 'add', cards)}{tool('pencil', 'ИЗМЕНИТЬ', 'edit', () => store.edit(store.ui.selectedID))}{tool('grid', 'КАРТОЧКИ', 'again', cards)}
+          {tool('plus', 'ДОБАВИТЬ', 'add', cards)}{tool('grid', 'КАРТОЧКИ', 'again', cards)}
           {tool('palette', 'СКИН', 'skin', () => store.show({ isChoosingSkin: true }))}{tool('help', 'СПРАВКА', 'help', () => store.show({ showHelp: true }))}{tool('menu', 'МЕНЮ', 'menu', () => store.openMainMenu(backupActions(store)))}
         </nav>
         <Inventory fire={fire} />
         <Details />
         <TipBubble onAdd={cards} />
         <LevelBar />
-      </div>
+      </div>}
       {burst && <SparkleBurst key={`burst-${burst.id}`} text={burst.text} big={burst.big} />}
       {disc > 0 && <i key={`disc-${disc}`} class="done-disc" />}
     </main>
@@ -97,11 +102,11 @@ function Inventory({ fire }: { fire: (text: string) => void }) {
       <div class="px-tabs" role="tablist" data-anchor="tabs">{TABS.map(([id, title]) =>
         <button type="button" key={id} role="tab" aria-selected={id === tab} class="press" onClick={() => { haptic(); setTab(id) }}>{title}</button>)}</div>
       <div class="slots-box" data-anchor="inventory">
-        {grouped ? groups.map((g, i) => <div key={`${g.header?.id}-${i}`}>{g.header && <SectionHeader section={g.header} count={g.items.length} />}<div class="slots">{g.items.map(item => <Slot key={item.id} item={item} />)}</div></div>)
+        {grouped ? <div class="slot-groups">{groups.map((g, i) => <div key={`${g.header?.id}-${i}`} class="slot-group" style={{ '--n': Math.min(g.items.length, 3) } as CSSProperties}>{g.header && <SectionHeader section={g.header} count={g.items.length} />}<div class="slots">{g.items.map(item => <Slot key={item.id} item={item} />)}</div></div>)}</div>
           : <div class="slots">
             {items.map(item => <Slot key={item.id} item={item} />)}
-            {due.map(m => <button type="button" key={m.name} class="press slot due" aria-label={`Добавить: ${m.name}`} onClick={() => { haptic(); store.add(m.name); fire(`+ ${m.name.toUpperCase()}`) }}><FoodIcon name={m.name} size={40} /><b class="slot-plus">+</b></button>)}
-            {Array.from({ length: Math.max(10 - count, (5 - count % 5) % 5) }, (_, i) => <i key={i} class="slot empty" />)}
+            {due.map(m => <button type="button" key={m.name} class="press slot due" aria-label={`Добавить: ${m.name}`} onClick={() => { haptic(); store.add(m.name); fire(`+ ${m.name.toUpperCase()}`) }}><FoodIcon name={m.name} size={44} /><span class="slot-name">{m.name}</span><b class="slot-plus">+</b></button>)}
+            {Array.from({ length: Math.max(6 - count, (3 - count % 3) % 3) }, (_, i) => <i key={i} class="slot empty" />)}
           </div>}
       </div>
       {tab === 'due' && <div class="due-setup"><PxButton onClick={() => store.show({ isEditingMemory: true })}>НАСТРОИТЬ «КУПИТЬ СНОВА»</PxButton></div>}
@@ -114,7 +119,7 @@ function Slot({ item }: { item: ShopItem }) {
   const { selected, drop, main } = useItemRow(item)
   return (
     <div {...main} class={`slot ${selected ? 'selected' : ''} ${item.bought ? 'bought' : ''}`} {...drop}>
-      <FoodIcon name={item.name} size={40} />{item.bought ? <b class="slot-check">✓</b> : item.qty > 1 && <b class="slot-qty">{item.qty}</b>}
+      <FoodIcon name={item.name} size={44} /><span class="slot-name">{item.name}</span>{item.bought ? <b class="slot-check">✓</b> : item.qty > 1 && <b class="slot-qty">{item.qty}</b>}
     </div>
   )
 }
@@ -138,7 +143,7 @@ function Details() {
         <span>{item && (cost !== undefined ? `Стоит ~${rub(cost)} · +${item.qty * 100} HP` : `Восстанавливает ${item.qty * 100} HP`)}</span>
         <div class="item-buttons">
           <PxButton look="pink" anchor="backpack" onClick={() => store.toggleBought(item?.id)}>{item?.bought ? 'ВЕРНУТЬ' : 'В РЮКЗАК'}</PxButton>
-          <PxButton label="Изменить" onClick={() => store.edit(item?.id)}><Icon name="pencil" size={14} /></PxButton>
+          <PxButton anchor="edit" label="Изменить" onClick={() => store.edit(item?.id)}><Icon name="pencil" size={14} /></PxButton>
           <PxButton look="sky" label="Удалить" onClick={() => store.remove(item?.id)}><Icon name="trash" size={14} /></PxButton>
         </div>
       </div>

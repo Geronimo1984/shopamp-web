@@ -38,6 +38,17 @@ help_all = {k: [strings(f'"{a}" "{b}"') for a, b in re.findall(pair, helps[k])] 
 tips_src = read("Assistant.swift")
 tips_all = by_skin(between(tips_src, "static func tips(", "// MARK: - Слой"))
 tips = {k: [{"target": t or None, "text": json.loads(f'"{x}"')} for t, x in re.findall(r'target: (?:nil|"(\w+)"),\s*text: ' + STR, tips_all[k])] for k in SKINS}
+tips["pixel"].insert(2, {"target": "store", "text": "«Начать покупки» — пойдём в магазин! Смахни карточку вниз, и она упадёт в рюкзак ✦"})
+# в веб-версии у «Симс» вместо «ADD NOW» — вход в магазин
+for tip in tips["sims"]:
+    if tip["target"] == "addNow":
+        tip.update(target="store", text="«Начать покупки» — зайти в магазин: смахните карточку вниз, и товар упадёт в тележку.")
+# в веб-версии Aero стрелки остались только в плеере, а сводка переехала на его экран
+for tip in tips["aero"]:
+    if tip["target"] == "editbar":
+        tip["text"] = "Зелёный карандаш — изменить выбранный товар."
+    elif tip["target"] == "player":
+        tip["text"] = "▶ в плеере — старт покупок, стрелки — выбор товара. На экране — куплено : всего и деньги, нажми на него, чтобы задать бюджет."
 
 store = read("Store.swift")
 base = strings(between(store, "static let baseCards", "]\n"))

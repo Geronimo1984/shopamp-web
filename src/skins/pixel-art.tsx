@@ -2,7 +2,8 @@
 import type { CSSProperties } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { useStore } from '../app'
-import { ARCADE, LUNA_SPINE, PLANET_STARS, PX_ART } from '../art'
+import { clamp } from '../logic'
+import { ARCADE, PLANET_STARS, PX_ART } from '../art'
 import { haptic, useFrames } from '../winamp/parts'
 import { craneStarPalette, kirbyPalette, planetPalette, PX, PX_PALETTE, warpStarPalette } from './pixel-palette'
 
@@ -63,78 +64,6 @@ function useCanvas(step: number, draw: (c: Ctx, w: number, h: number, t: number)
   return ref
 }
 
-/** Стена, окно с луной, занавески, пол, сердечки */
-export function MoonRoom() {
-  const wall = useRef<{ key: string; canvas: HTMLCanvasElement }>(undefined)
-  const stars = useMemo(() => Array.from({ length: 16 }, () => [Math.random(), Math.random() * 0.75] as const), [])
-  const ref = useCanvas(50, (c, w, h, t) => {
-    const key = `${w}x${h}`, floor = h - 22
-    if (wall.current?.key !== key) {
-      const canvas = document.createElement('canvas')
-      canvas.width = w * 2
-      canvas.height = h * 2
-      const g = canvas.getContext('2d')!
-      g.scale(2, 2)
-      g.fillStyle = PX.lavender
-      g.fillRect(0, 0, w, h)
-      g.strokeStyle = PX.mortar
-      g.lineWidth = 2
-      for (let y = 0, row = 0; y < h; y += 18, row++) for (let x = row % 2 ? -20 : 0; x < w; x += 40) g.strokeRect(x, y, 40, 18)
-      wall.current = { key, canvas }
-    }
-    c.drawImage(wall.current.canvas, 0, 0, w, h)
-    c.fillStyle = '#fff'
-    stars.forEach(([x, y], i) => { c.globalAlpha = 0.3 + (Math.sin(t * 2.5 + i * 1.7) + 1) * 0.35; plus(c, x * w, y * h, i % 3 ? 2 : 3) })
-    c.globalAlpha = 1
-    // окно с ночным небом
-    const x = w * 0.435, y = h * 0.1, ww = w * 0.17, wh = h * 0.5
-    c.save()
-    c.beginPath()
-    c.rect(x, y, ww, wh)
-    c.clip()
-    c.fillStyle = PX.navy
-    c.fillRect(x, y, ww, wh)
-    drawSprite(c, PX_ART.moon, PX_PALETTE, x + ww / 2 - 3, y + wh / 2 - 21 + Math.sin(t * 1.5) * 4, 30 / PX_ART.moon[0]!.length)
-    const cycle = (t % 6) / 1.2
-    if (cycle < 1) {
-      c.save()
-      c.translate(x + ww / 2 - w * 0.15 + cycle * w * 0.3, y + wh / 2 - 20 + cycle * 30)
-      c.rotate(25 * Math.PI / 180)
-      for (let i = 0; i < 4; i++) { c.fillStyle = `rgb(255 255 255 / ${(i + 1) / 4})`; c.fillRect(i * 4 - 10, -1, 4, 2) }
-      c.fillStyle = PX.gold
-      c.fillRect(6, -2, 4, 4)
-      c.restore()
-    }
-    c.fillStyle = PX.lavender
-    c.fillRect(x + ww / 2 - 2, y, 4, wh)
-    c.fillRect(x, y + wh / 2 - 2, ww, 4)
-    c.restore()
-    c.strokeStyle = PX.pink
-    c.lineWidth = 5
-    c.strokeRect(x, y, ww, wh)
-    for (const cx of [x - 8, w * 0.605 - 2]) {
-      c.fillStyle = PX.sky
-      c.fillRect(cx, h * 0.08, 10, h * 0.54)
-      c.fillStyle = '#fff'
-      for (let dy = 2, row = 0; dy < h * 0.54 - 2; dy += 4, row++) c.fillRect(cx + (row % 2 ? 6 : 2), h * 0.08 + dy, 2, 2)
-      c.strokeStyle = PX.ink
-      c.lineWidth = 2
-      c.strokeRect(cx, h * 0.08, 10, h * 0.54)
-    }
-    c.fillStyle = PX.pink
-    c.fillRect(w * 0.405, h * 0.6, w * 0.23, 7)
-    c.fillStyle = PX.pinkLight
-    c.fillRect(0, floor, w, h - floor)
-    for (let i = 0; i < 4; i++) {
-      const p = ((t + i * 1.7) % (5 + i)) / (5 + i)
-      c.globalAlpha = p < 0.85 ? 1 : (1 - p) / 0.15
-      drawSprite(c, PX_ART.heart, PX_PALETTE, w * (0.12 + i * 0.24) + Math.sin(t * 2 + i) * 6, floor * (1 - p) - 10, 14 / PX_ART.heart[0]!.length)
-    }
-    c.globalAlpha = 1
-  })
-  return <canvas ref={ref} class="moon-room" aria-hidden="true" />
-}
-
 /** Всплывающие звёздочки */
 function StarBurst({ count, palettes, style }: { count: number; palettes: Palette[]; style?: CSSProperties }) {
   const start = useMemo(() => Date.now() / 1000, [])
@@ -170,10 +99,11 @@ const TRAIL = ['#ddd702', '#ddd702', '#4b9c15', '#4b9c15', '#026fc5', '#026fc5',
 export function KirbyRider({ lively }: { lively: boolean }) {
   const hop = useRef(0), [burst, fire] = useBurst(3000)
   const ref = useCanvas(40, (c, w, h, t) => {
-    const f = trackerFrame(t), since = (t - hop.current) / 0.08, hopping = since < 18, fast = lively || hopping, s = 2
+    const f = trackerFrame(t), since = (t - hop.current) / 0.08, hopping = since < 18, fast = lively || hopping, s = 1.5
     const kw = ARCADE.kirby[0]!.length * s, kh = ARCADE.kirby.length * s
-    const bob = Math.sin(f * (fast ? 0.45 : 0.15)) * (fast ? 3 : 2), jump = hopping ? -Math.sin(since / 18 * Math.PI) * 22 : 0
     const left = w - kw - 8, base = h - kh - 6
+    // подпрыгивает не выше края холста
+    const bob = Math.sin(f * (fast ? 0.45 : 0.15)) * (fast ? 3 : 2), jump = hopping ? -Math.sin(since / 18 * Math.PI) * clamp(base - 4, 0, 22) : 0
     for (let x = 0; x < left + 4; x += 4) {
       const wave = Math.round(Math.sin(x / 14 + f * (fast ? 3 : 1) * 0.35) * 4 / s) * s
       const lift = Math.round(jump * Math.pow(Math.min(1, x / Math.max(left, 1)), 1.6) / s) * s
@@ -199,7 +129,7 @@ export function CraneMachine({ onTap }: { onTap: () => void }) {
     const f = trackerFrame(t), k = f % 90
     const [drop, grip] = k < 20 ? [0, 0] : k < 40 ? [(k - 20) * 0.7, 0] : k < 52 ? [14, Math.min(2, (k - 40) / 3)] : k < 72 ? [14 - (k - 52) * 0.7, 2] : [0, k < 80 ? 2 : 1]
     const sway = k < 20 ? Math.round(Math.sin(f * 0.15)) : 0, x = CLAW.x + sway, y = CLAW.y + Math.round(drop)
-    drawPicture(c, 'crane', 0, 0)
+    drawPicture(c, 'crane_cut', 0, 0)
     if (drop >= 1) { c.fillStyle = '#9A96B8'; c.fillRect(CLAW.x + 8, CLAW.y, 2, Math.round(drop) + 1) }
     // пасхалка: примерно в одной попытке из двадцати клешня вытаскивает табличку
     if ((Math.floor(f / 90) * 7919 + 13) % 20 === 0 && k >= 46 && k < 80) {
@@ -257,43 +187,10 @@ export function RingPlanet({ fast, onTap }: { fast: boolean; onTap: () => void }
   return <button type="button" class="planet" aria-label="Планета — лунная призма" onClick={onTap}><canvas ref={ref} /></button>
 }
 
-/** Луна из «Сейлор Мун»: хвост покачивается, моргает, полумесяц блестит */
-export function LunaCat() {
-  const store = useStore()
-  const ref = useCanvas(50, (c, _w, _h, t) => {
-    drawTail(c, t)
-    const breathe = 92 * (1 + Math.sin(t * 2.2) * 0.008), body = picture('luna_body'), cycle = t % 4.3
-    if (body.complete && body.naturalWidth) c.drawImage(body, 0, 92 - breathe, 91, breathe)
-    if (cycle < 0.14 || (Math.floor(t / 4.3) % 3 === 0 && cycle > 0.3 && cycle < 0.42)) drawPicture(c, 'luna_lids', 0, 0)
-    c.fillStyle = `rgb(255 255 255 / ${(Math.sin(t * 2.4) + 1) / 2})`
-    c.fillRect(55, 13, 1, 5)
-    c.fillRect(53, 15, 5, 1)
-  }, [91, 92])
-  return <canvas key="luna" ref={ref} class={store.assistantTalking ? 'luna-hop' : ''} style={{ animationName: store.assistantTalking % 2 ? 'luna-hop' : 'luna-hop-2' }} />
-}
-
-/** Хвост: каждый сустав поворачивает остаток, волна бежит к кончику; раз в 7 секунд — резкий взмах */
-function drawTail(c: Ctx, t: number) {
-  const n = LUNA_SPINE.length, cycle = t % 7, flick = cycle < 0.9 ? Math.sin(cycle / 0.9 * Math.PI) : 0
-  const points: [number, number][] = [LUNA_SPINE[0]!]
-  for (let i = 1, angle = 0; i < n; i++) {
-    const f = i / (n - 1), [px, py] = LUNA_SPINE[i - 1]!, [x, y] = LUNA_SPINE[i]!, last = points[i - 1]!
-    angle += (Math.sin(t * 1.9 - f * 3.2) * 0.055 + flick * 0.05) * f
-    const ca = Math.cos(angle), sa = Math.sin(angle)
-    points.push([last[0] + (x - px) * ca - (y - py) * sa, last[1] + (x - px) * sa + (y - py) * ca])
-  }
-  const cells = new Set<number>()
-  for (let i = 0; i < n - 1; i++) {
-    const [ax, ay] = points[i]!, [bx, by] = points[i + 1]!, steps = Math.max(Math.floor(Math.hypot(bx - ax, by - ay) * 1.5), 1)
-    for (let k = 0; k <= steps; k++) {
-      const f = k / steps, x = ax + (bx - ax) * f, y = ay + (by - ay) * f, r = 2.5 - (i + f) / (n - 1) * 0.8
-      for (let cx = Math.round(x - r); cx < Math.round(x + r); cx++) for (let cy = Math.round(y - r); cy < Math.round(y + r); cy++) {
-        if ((cx + 0.5 - x) ** 2 + (cy + 0.5 - y) ** 2 <= r * r + 0.4) cells.add(cy * 128 + cx)
-      }
-    }
-  }
-  c.fillStyle = '#212163'
-  for (const cell of cells) c.fillRect(cell % 128, Math.floor(cell / 128), 1, 1)
+/** Луна (Midjourney, tools/make_pixel_store.py): моргает и подпрыгивает, когда меняется hop */
+export function LunaCat({ hop }: { hop: number }) {
+  return <span class="luna-pic" style={{ animationName: hop ? hop % 2 ? 'luna-hop' : 'luna-hop-2' : 'none' }}>
+    <img src="./pixel/luna_shop.webp" alt="" draggable={false} /><img class="blink" src="./pixel/luna_blink.webp" alt="" draggable={false} /></span>
 }
 
 const BURST = [PX.pink, PX.gold, PX.sky, PX.lavender, '#fff']

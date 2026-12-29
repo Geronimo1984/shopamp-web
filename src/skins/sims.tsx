@@ -12,19 +12,22 @@ import type { IconName } from '../ui/icons'
 import { SectionHeader } from '../ui/section'
 import { FoodIcon } from '../ui/windows'
 import { haptic, useFrames } from '../winamp/parts'
+import { SimsShopping } from './sims-shopping'
 
 const Img = ({ name, w, h }: { name: string; w: number; h: number }) => <img src={`./sims/${name}.webp`} width={w} height={h} alt="" draggable={false} />
 const Tap = ({ class: cls = '', label, onClick, children }: { class?: string; label?: string; onClick: () => void; children: ComponentChildren }) =>
   <button type="button" class={`press ${cls}`} aria-label={label} onClick={() => { haptic(); onClick() }}>{children}</button>
 
-export function SimsSkin() {
-  const store = useStore(), { state, ui } = store
+export const SimsSkin = () => useStore().ui.isShopping ? <SimsShopping /> : <SimsPage />
+
+function SimsPage() {
+  const store = useStore(), { state } = store
   const cards = () => store.show({ isEditingMemory: true }), help = () => store.show({ showHelp: true }), skins = () => store.show({ isChoosingSkin: true })
   const budget = () => store.show({ isEditingBudget: true })
   const memory = Object.values(state.memory), due = state.autoSuggest ? store.dueSuggestions : []
   const recent = memory.filter(m => m.purchases.length).sort((a, b) => Math.max(...b.purchases) - Math.max(...a.purchases)).slice(0, 4)
-  const top = [...memory].sort((a, b) => b.purchases.length - a.purchases.length), three = top.slice(0, 3)
-  const items = store.displayItems, item = store.selectedItem
+  const favourite = memory.filter(m => m.purchases.length).sort((a, b) => b.purchases.length - a.purchases.length).slice(0, 3)
+  const items = store.displayItems
   const mood = store.totalCount ? store.boughtCount / store.totalCount : 1
 
   /** Ширины плиток — в пикселях оригинала: подряд изогнутая полоса сверху непрерывна */
@@ -40,25 +43,28 @@ export function SimsSkin() {
             <span class="tile-picture"><img src={`./sims/nav${n}.webp`} alt="" /><i class="tile-glow" /><img class="tile-icon" src={`./sims/nav${n}_icon.webp`} alt="" /><Icon name="sparkle" size={12} /></span>
             <b>{title}</b></button>))}</nav>
 
-        <div class="sims-top">
-          <aside class="sims-sidebar">
-            <SimsLogo />
-            <Tap label="Справка" onClick={help}><Img name="question" w={34} h={37} /></Tap>
-            <b class="center">Вы в<br />магазине.</b>
-            <div class="side-links">{([['Добавить', cards], ['Изменить', () => store.edit(ui.selectedID)], ['Справка', help]] as const).map(([text, run]) =>
-              <Tap key={text} onClick={run}><span>::</span>{text}</Tap>)}</div>
-            <div class="side-left"><Img name="icon_globe" w={26} h={26} /><b>Осталось<br />{store.leftCount} шт</b></div>
-          </aside>
-          <section class="sims-banner">
-            <h1>ПОРА ЗА ПОКУПКАМИ!</h1>
-            <div class="banner-row"><FoodIcon name={item?.name ?? ''} size={60} />
-              <div class="shop-sign"><Plumbob mood={mood} width={26} height={42} /><b>Shop</b>
-                <button type="button" class="press" data-anchor="addNow" onClick={() => { haptic(); cards() }}>ADD <i><Icon name="play" size={8} /></i> NOW</button></div>
-              <FoodIcon name={store.dueSuggestions[0]?.name ?? 'кофе'} size={60} /></div>
-            <b class="banner-item">{item ? `${item.name} · ${item.qty} шт` : 'Выберите товар в списке'}</b>
-            <div class="banner-pages" aria-hidden="true"><b>1</b><b>2</b><b>3</b><b>4</b></div>
-          </section>
-        </div>
+        <section class="sims-banner">
+          <SimsLogo />
+          <div class="banner-text"><h1>ПОРА ЗА<br />ПОКУПКАМИ!</h1>
+            <b><Plumbob mood={mood} width={13} height={21} />{!store.totalCount ? 'Список пуст' : store.leftCount ? `Осталось ${store.leftCount} из ${store.totalCount}` : 'Всё куплено!'}</b></div>
+          <span class="shelf-basket" aria-hidden="true"><img src="./sims/store_cart.webp" alt="" />
+            <span class="shelf-goods">{items.filter(i => i.bought).slice(-3).map(i => <FoodIcon key={i.id} name={i.name} size={32} />)}</span>
+            <img src="./sims/store_cart_front.webp" alt="" /></span>
+          <button type="button" class="press go-store" data-anchor="store" onClick={() => { haptic(); store.show({ isShopping: true, tip: undefined }) }}><Icon name="cart" size={18} />Начать покупки</button>
+          <FlyingPlumbob />
+        </section>
+
+        <section class="sims-join">
+          <header class="pod-title"><Img name="icon_people" w={30} h={31} /><h2>Список покупок</h2>
+            <Tap class="stamp" onClick={budget}>{store.hasPrices ? `Корзина: ${total(store.cartTotal)}!` : `В корзине: ${store.boughtCount}!`}</Tap></header>
+          {store.verdictText && <Tap class={`sims-budget ${store.verdict.kind}`} onClick={budget}>Бюджет {total(state.tripBudget ?? 0)}: {store.verdictText}</Tap>}
+          {!items.length && <p>* Пока пусто — нажмите «Добавить» в меню</p>}
+          {items.map((it, i) => {
+            const section = store.sectionHeader(items, i)
+            return [section && <SectionHeader key={`h-${section.id}-${i}`} section={section} />, <Row key={it.id} item={it} first={!i} />]
+          })}
+          <footer><Tap class="sims-add" onClick={cards}>+ Добавить</Tap><Tap class="yellow" onClick={() => store.finishShopping()}>Закончить покупки</Tap></footer>
+        </section>
 
         <button type="button" class="press dish-poster" data-anchor="dishes" onClick={() => { haptic(); if (due.length) store.addDue(); else cards() }}>
           <span class="pod-title"><Img name="trophy" w={22} h={24} /><b>Купить снова</b><span class="yellow">{due.length ? `добавить ${due.length} ›` : 'настроить ›'}</span></span>
@@ -66,63 +72,35 @@ export function SimsSkin() {
           <span class="center">{due.length ? `Заканчиваются: ${due.map(m => m.name).join(', ')}. Нажмите — добавим в список.` : 'Ничего не заканчивается. Нажмите, чтобы задать, как часто покупаете товары.'}</span>
         </button>
 
-        <section class="sims-join">
-          <header class="pod-title"><Img name="icon_people" w={30} h={31} /><h2>Список покупок</h2>
-            <Tap class="stamp" onClick={budget}>{store.hasPrices ? `Корзина: ${total(store.cartTotal)}!` : `В корзине: ${store.boughtCount}!`}</Tap></header>
-          <p>Нажмите на товар, затем ещё раз — откроется его карточка. ✎ — изменить, ✓ — куплено.</p>
-          {store.verdictText && <Tap class={`sims-budget ${store.verdict.kind}`} onClick={budget}>Бюджет {total(state.tripBudget ?? 0)}: {store.verdictText}</Tap>}
-          {!items.length && <p>* Пока пусто — нажмите «Добавить» в меню</p>}
-          {items.map((it, i) => {
-            const section = store.sectionHeader(items, i)
-            return [section && <SectionHeader key={`h-${section.id}-${i}`} section={section} />, <Row key={it.id} item={it} first={!i} />]
-          })}
-          <footer><Tap class="yellow" onClick={cards}>+ Добавить из карточек</Tap><Tap class="yellow" onClick={() => store.finishShopping()}>Закончить покупки</Tap></footer>
-        </section>
-
         <section class="sims-news">
           <div>
             <header class="pod-title"><Img name="icon_typewriter" w={30} h={29} /><h2>Новости</h2></header>
-            <b>{new Date().toLocaleDateString('ru', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</b>
-            <b>Куплено {store.boughtCount} из {store.totalCount}{store.hasPrices && ` · ${total(store.cartTotal)} из ~${total(store.listTotal)}`}</b>
-            <p>Осталось {store.leftCount}. Купить снова: {store.dueSuggestions.length}. Как часто покупать товары — настраивается в «Памяти».</p>
-            <Tap class="yellow" onClick={cards}>Открыть «Память»</Tap>
+            <b>{new Date().toLocaleDateString('ru', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+            <p>Всего покупок: {memory.reduce((n, m) => n + m.purchases.length, 0)}<br />Регулярных товаров: {store.regulars.length}</p>
+            {favourite.length > 0 && <Tap class="news-favourite" label={`Добавить любимое: ${favourite.map(m => m.name).join(', ')}`} onClick={() => favourite.forEach(m => store.add(m.name))}>
+              <span>{favourite.map(m => <FoodIcon key={m.name} name={m.name} size={32} />)}</span>+ Любимое в список</Tap>}
           </div>
           <div class="news-side">
             <b>Недавно куплено:</b>
             {!recent.length && <p>пока ничего</p>}
-            {recent.map(m => <Tap key={m.name} class="yellow" onClick={() => store.add(m.name)}><span>::</span>{m.name}</Tap>)}
-            <Tap class="news-skins" onClick={skins}><Img name="xml" w={30} h={12} /> Скины</Tap>
+            {recent.map(m => <Tap key={m.name} class="yellow" label={`Добавить: ${m.name}`} onClick={() => store.add(m.name)}><span>::</span>{m.name}</Tap>)}
           </div>
         </section>
-
-        <div class="sims-pods">
-          <section class="sims-pod purp">
-            <div class="shop-box"><b>The Shop 2</b><strong>ЛЮБИМОЕ</strong><span>{three.map(m => <FoodIcon key={m.name} name={m.name} size={30} />)}</span><small>INCLUDES ALL {three.length}!</small></div>
-            <Tap class="underlined" onClick={() => three.forEach(m => store.add(m.name))}>Добавить в список!</Tap>
-          </section>
-          <section class="sims-pod blue">
-            <header class="pod-title"><Img name="trophy" w={24} h={26} /><h2>Рекорды</h2></header>
-            <p>Всего покупок: {memory.reduce((n, m) => n + m.purchases.length, 0)}</p>
-            {top[0]?.purchases.length ? <p>Чаще всего: {top[0].name} ({top[0].purchases.length})</p> : null}
-            <p>Регулярных: {store.regulars.length}</p>
-          </section>
-        </div>
         <footer class="sims-footer">
           <div>{['scs', 'mysims', 'animals', 'thesims3', 'ea', 'esrb'].map(n => <img key={n} src={`./sims/footer_${n}.webp`} alt="" loading="lazy" />)}</div>
           <p>Этот сайт требует ShopAmp 1.0<br />©2026 ShopAmp. Все покупки защищены.</p>
         </footer>
       </div>
-      <FlyingPlumbob />
     </main>
   )
 }
 
 function Row({ item, first }: { item: ShopItem; first: boolean }) {
   const store = useStore(), { selected, cost, drop, main } = useItemRow(item)
-  const round = (icon: IconName, cls: string, label: string, run: () => void) => <Tap class={`round ${cls}`} label={label} onClick={run}><i><Icon name={icon} size={15} weight={4} /></i></Tap>
+  const round = (icon: IconName, cls: string, label: string, run: () => void) => <Tap class={`round ${cls}`} label={label} onClick={run}><i><Icon name={icon} size={17} weight={4} /></i></Tap>
   return (
     <div class={`sims-row ${selected ? 'selected' : ''} ${item.bought ? 'bought' : ''}`} {...drop} data-anchor={first ? 'list' : undefined}>
-      <div {...main} class="sims-row-main"><span>*</span><FoodIcon name={item.name} size={24} /><span class="row-name">{item.name}</span>
+      <div {...main} class="sims-row-main"><span>*</span><FoodIcon name={item.name} size={30} /><span class="row-name">{item.name}</span>
         <small>{item.bought ? '✓' : `${item.qty} шт`}{!item.bought && cost !== undefined && <span>{rub(cost)}</span>}</small></div>
       {round('pencil', 'edit', `Изменить: ${item.name}`, () => store.edit(item.id))}
       {round(item.bought ? 'undo' : 'check', item.bought ? 'back' : 'buy', item.bought ? `Вернуть: ${item.name}` : `Куплено: ${item.name}`, () => store.toggleBought(item.id))}

@@ -47,8 +47,8 @@ function Menu() {
     if (store.selectedItem?.bought !== false) store.show({ selectedID: (store.displayItems.find(i => !i.bought) ?? store.displayItems[0])?.id })
     store.show({ isShopping: true, tip: undefined })
   }
-  const tile = (title: string, icon: ComponentChildren, run: () => void, anchor?: string) => (
-    <button type="button" class="press xp-panel action-tile" data-anchor={anchor} onClick={() => { haptic(); run() }}><span class="action-icon">{icon}</span><b>{title}</b></button>
+  const tile = (title: string, icon: ComponentChildren, run: () => void, anchor: string, badge = 0) => (
+    <button type="button" class="press xp-panel action-tile" data-anchor={anchor} onClick={() => { haptic(); run() }}>{icon}<b>{title}</b>{badge > 0 && <em>{badge}</em>}</button>
   )
   const { verdict } = store
   return <>
@@ -57,47 +57,36 @@ function Menu() {
       <XPSquare icon="menu" blue size={38} label="Меню" anchor="menu" onClick={menu} /></header>
     <div class="aero-page page-scroll">
       <div class="welcome"><div><h1>welcome</h1><p>Выберите товар, чтобы начать</p></div><Buddy /></div>
-      <div class="search-row">
-        <input value={search} placeholder="Найти товар" aria-label="Найти товар в списке" data-anchor="search" enterKeyHint="search" autocomplete="off" onInput={e => setSearch(e.currentTarget.value)} />
-        <span data-anchor="editbar">
-          <XPSquare icon="pencil" label="Изменить выбранный товар" onClick={() => store.edit(ui.selectedID)} />
-          <XPSquare icon="left" blue label="Предыдущий товар" onClick={() => store.moveSelection(-1)} />
-          <XPSquare icon="right" blue label="Следующий товар" onClick={() => store.moveSelection(1)} /></span>
-      </div>
-      <div class="player-row">
-        <section class="wmp" data-anchor="player"><div class="wmp-body">
-          <div class="wmp-title"><XPFlag size={14} /><span>Windows Media Player</span><b>▾ _ □ ✕</b></div>
-          <div class="wmp-main">
-            <div class="wmp-dial">
-              <button type="button" class="press" aria-label="Предыдущий товар" onClick={() => { haptic(); store.moveSelection(-1) }}><Icon name="prev" size={13} /></button>
-              <button type="button" class="press orb" aria-label="Начать покупки" onClick={start}><Icon name="play" size={20} /></button>
-              <button type="button" class="press" aria-label="Следующий товар" onClick={() => { haptic(); store.moveSelection(1) }}><Icon name="next" size={13} /></button>
-            </div>
-            <div class="wmp-screen">
-              <div><b>▶ PLAYING</b><b>✱ ☰</b></div>
-              <output>{[store.boughtCount, store.totalCount].map(n => String(Math.min(n, 99)).padStart(2, '0')).join(':')}</output>
-              <p>{store.selectedItem ? `${store.selectedItem.name} - ${store.selectedItem.qty} шт` : 'Список - пуст'}</p>
-            </div>
+      <section class="wmp" data-anchor="player"><div class="wmp-body">
+        <div class="wmp-title"><XPFlag size={14} /><span>Windows Media Player</span><b aria-hidden="true">▾ _ □ ✕</b></div>
+        <div class="wmp-main">
+          <div class="wmp-dial">
+            <button type="button" class="press" aria-label="Предыдущий товар" onClick={() => { haptic(); store.moveSelection(-1) }}><Icon name="prev" size={13} /></button>
+            <button type="button" class="press orb" aria-label="Начать покупки" onClick={start}><Icon name="play" size={20} /></button>
+            <button type="button" class="press" aria-label="Следующий товар" onClick={() => { haptic(); store.moveSelection(1) }}><Icon name="next" size={13} /></button>
           </div>
-          <div class="wmp-bottom"><i class="wmp-progress"><i style={{ width: `max(${progress * 100}%, 6px)` }} /></i><i class="gloss"><Icon name="speaker" size={14} /></i></div>
-        </div></section>
-        <button type="button" class="press xp-panel about" onClick={() => { haptic(); store.show({ isEditingBudget: true }) }}>
-          <b>Сводка</b><i class="xp-line" />
-          <span>в списке<b>{store.totalCount}</b></span><span>куплено<b>{store.boughtCount}</b></span><span>осталось<b>{store.leftCount}</b></span>
-          {store.hasPrices && <><span>корзина<b>{total(store.cartTotal)}</b></span><span>список<b>~{total(store.listTotal)}</b></span></>}
-          {verdict.kind !== 'none' && <span class={verdict.kind === 'over' ? 'over' : ''}>{verdict.kind === 'over' ? 'перебор' : 'бюджет'}<b>{verdict.kind === 'over' ? `+${total(verdict.by)}` : total(state.tripBudget!)}</b></span>}
-          <span>купить снова<b>{store.dueSuggestions.length}</b></span>
-          <i class="xp-progress"><i style={{ width: `${Math.round(progress * 11) / 11 * 100}%` }} /></i>
-        </button>
-      </div>
+          <button type="button" class="wmp-screen" aria-label={`Сводка: куплено ${store.boughtCount} из ${store.totalCount}. Задать бюджет`} onClick={() => { haptic(); store.show({ isEditingBudget: true }) }}>
+            <output>{[store.boughtCount, store.totalCount].map(n => String(Math.min(n, 99)).padStart(2, '0')).join(':')}</output>
+            <span class="wmp-info">
+              <b>{store.selectedItem?.name ?? 'Список пуст'}</b>
+              <span>{store.hasPrices ? `${total(store.cartTotal)} из ~${total(store.listTotal)}` : `осталось ${store.leftCount}`}</span>
+              {verdict.kind !== 'none' && <span class={verdict.kind}>{verdict.kind === 'over' ? 'перебор' : 'запас'} ~{total(verdict.by)}</span>}
+            </span>
+          </button>
+        </div>
+        <i class="wmp-progress"><i style={{ width: `max(${progress * 100}%, 6px)` }} /></i>
+      </div></section>
       <div class="actions-row">
-        {tile('Добавить', <span class="buddy-plus"><MSNBuddy width={32} height={34} /><i><Icon name="plus" size={10} weight={6} /></i></span>, cards, 'add')}
-        {tile('Купить снова', <span class="disc"><Icon name="note" size={20} /></span>, () => store.addDue(), 'again')}
-        {tile('Карточки', <img src="./food/food_shopping_bags.webp" width={34} height={34} alt="" />, cards, 'cards')}
-        {tile('Меню', <ChatBubbles />, menu)}
+        {tile('Добавить', <span class="buddy-plus"><MSNBuddy width={26} height={28} /><i><Icon name="plus" size={9} weight={6} /></i></span>, cards, 'add')}
+        {tile('Купить снова', <span class="disc"><Icon name="note" size={17} /></span>, () => store.addDue(), 'again', store.dueSuggestions.length)}
+        {tile('Карточки', <img src="./food/food_shopping_bags.webp" width={28} height={28} alt="" />, cards, 'cards')}
       </div>
       <section class="xp-panel list-panel" data-anchor="list">
         <header><h2>Мой список</h2><small>нажмите ещё раз — карточка товара</small></header>
+        <div class="search-row">
+          <input value={search} placeholder="Найти товар" aria-label="Найти товар в списке" data-anchor="search" enterKeyHint="search" autocomplete="off" onInput={e => setSearch(e.currentTarget.value)} />
+          <span data-anchor="editbar"><XPSquare icon="pencil" label="Изменить выбранный товар" onClick={() => store.edit(ui.selectedID)} /></span>
+        </div>
         {!state.items.length && <p>Список пуст — нажмите «Добавить»</p>}
         {items.map((item, i) => {
           const section = store.sectionHeader(items, i)
@@ -129,15 +118,6 @@ function Row({ item }: { item: ShopItem }) {
   )
 }
 
-const ChatBubbles = () => (
-  <svg viewBox="0 0 44 36" width={42} height={34} aria-hidden="true">
-    <defs><linearGradient id="c1" x2="0" y2="1"><stop stop-color="#E6FBFF" /><stop offset="1" stop-color="#7CD3F5" /></linearGradient><linearGradient id="c2" x2="0" y2="1"><stop stop-color="#BDEBFF" /><stop offset="1" stop-color="#3BA6E8" /></linearGradient></defs>
-    <path d="M13 1H18A11 9 0 0 1 18 20H13L5 24L7 18A11 9 0 0 1 13 1Z" fill="url(#c1)" stroke="#0D3E91" stroke-opacity=".3" />
-    <path d="M25 12H30A11 9.500 0 0 1 36 29L38 35L30 31H25A11 9.500 0 0 1 25 12Z" fill="url(#c2)" stroke="#0D3E91" stroke-opacity=".35" />
-    <path d="M21 21.500H21.100M27.500 21.500H27.600M34 21.500H34.100" stroke="#fff" stroke-width="3.500" stroke-linecap="round" />
-  </svg>
-)
-
 /** Человечек MSN: касание — подсказка, удержание — уведомление из 2001-го */
 function Buddy() {
   const store = useStore(), direction = useTipDirection(), timer = useRef(0), held = useRef(false)
@@ -153,7 +133,7 @@ function Buddy() {
         onPointerDown={() => { held.current = false; timer.current = window.setTimeout(() => { held.current = true; haptic(); store.show({ msnPopup: true }) }, 550) }}
         onPointerUp={() => clearTimeout(timer.current)} onPointerCancel={() => clearTimeout(timer.current)} onPointerLeave={() => clearTimeout(timer.current)}
         onClick={() => { if (held.current) return; haptic(); store.showNextTip() }}>
-        <MSNBuddy width={64} height={76} animated lean={direction === 'Left' ? -10 : direction === 'Right' ? 10 : 0} /></button>
+        <MSNBuddy width={50} height={60} animated lean={direction === 'Left' ? -10 : direction === 'Right' ? 10 : 0} /></button>
       <AttentionBadge style={{ right: '-12px', top: '-12px' }} />
     </div>
   )
