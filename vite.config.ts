@@ -43,8 +43,16 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(() => self.clients.claim())))
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return
-  e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true, ignoreVary: true })).then(hit => hit || fetch(e.request)))
+  e.respondWith(e.request.mode === 'navigate' ? page(e.request) : saved(e.request).then(hit => hit || fetch(e.request)))
 })
+const saved = request => caches.open(CACHE).then(c => c.match(request, { ignoreSearch: true, ignoreVary: true }))
+// Сама страница — сначала из сети, чтобы по ссылке сразу открывалась новая версия; нет ответа за 2 секунды — сохранённая
+async function page(request) {
+  const fresh = fetch(request, { cache: 'no-cache' })
+  const late = new Promise((_, reject) => setTimeout(reject, 2000))
+  const answer = await Promise.race([fresh, late]).catch(() => undefined)
+  return answer?.ok ? answer : await saved(request) ?? fresh
+}
 `)
     },
   }
