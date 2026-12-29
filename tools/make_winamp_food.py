@@ -106,4 +106,8 @@ for n, names in OWN.items():
             place(cut(sheet, *divmod(i, COLUMNS[n])), n == 5).save(out / f'own_{name}.webp', quality=88, method=6)
 for name, im in ready.items():
     im.save(out / f'food_{name}.webp', quality=88, method=6)
+# предметы, которых больше нигде нет: имя → (лист, ряд, столбец)
+GRID[7] = ((60, 190, 315, 445, 570, 700), (56, 172, 285, 395, 495, 592, 692))
+for name, (n, row, col) in dict(own_flour=(3, 3, 4), own_chamomile=(7, 6, 2)).items():
+    place(cut(Image.open(src / f'еда_{n}.png').convert('RGB'), row, col)).save(out / f'{name}.webp', quality=88, method=6)
 print('значков', len(ready), '+ свои')

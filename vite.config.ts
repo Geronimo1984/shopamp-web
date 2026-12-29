@@ -50,4 +50,8 @@ self.addEventListener('fetch', e => {
   }
 }
 
-export default defineConfig({ base: './', plugins: [preact(), offline()] })
+/** Картинки оформления каждого скина: их загружает src/ui/ready.ts до открытия скина */
+const SKIN_FILES = Object.fromEntries(['mac', 'pixel', 'sims', 'winamp'].map(skin =>
+  [skin, readdirSync(join(import.meta.dirname, 'public', skin)).filter(f => f.endsWith('.webp')).map(f => `${skin}/${f}`)]))
+
+export default defineConfig({ base: './', plugins: [preact(), offline()], define: { __SKIN_FILES__: JSON.stringify(SKIN_FILES) } })

@@ -6,10 +6,12 @@ import sys
 from collections import deque
 from multiprocessing import Pool
 from pathlib import Path
-from PIL import Image, ImageFilter
+from subprocess import run
+from tempfile import TemporaryDirectory
+from PIL import Image, ImageDraw, ImageFilter
 
 root, public = Path(sys.argv[1]), Path(sys.argv[2])
-SIZE, R = 132, 90
+R = 90
 LIST1 = ['own_' + n for n in ('bacon sour_cream cottage_cheese rye_bread oyster_sauce mozzarella parmesan feta brazil_nuts walnut cocoa coconut_flakes '
          'coconut_oil coconut_milk cola herring fish_fillet cream mustard caviar olives mussels green_beans macadamia pumpkin_seeds pills '
          'chicken_breast chicken paper_towels sweetener buckwheat sponge chamomile_tea cherry_tomatoes toothpaste cinnamon').split()]
@@ -39,7 +41,7 @@ SETS = {
                   food_crab=('лист4_1', 3, 4), food_cherries=('лист3_1', 0, 5), food_canned_food=('лист5_1', 5, 2), food_plunger=('лист5_1', 0, 5),
                   food_shopping_cart=('лист5_1', 0, 1), food_squid=('лист4_1', 3, 5), food_lobster=('лист4_1', 3, 3), food_pancakes=('лист3_1', 5, 0), food_doughnut=('лист3_1', 5, 1),
                   **{name: ('упаковки_0', *divmod(i, 3)) for i, name in enumerate(PACKS) if name != 'own_macadamia'},
-                  own_macadamia=('упаковки_1', 1, 1))),
+                  own_macadamia=('упаковки_1', 1, 1), own_soda_can=('лист5_0', 5, 2))),
     'pixel': ({1: 0, 2: 0, 3: 1, 4: 2, 5: 3},
               dict(own_parmesan=('лист1_3', 1, 0), own_green_beans=('лист1_3', 3, 4), own_pumpkin_seeds=('лист1_1', 4, 0),
                    food_fish=('лист1_3', 2, 3), food_soft_ice_cream=('лист2_2', 5, 0), food_custard=('лист3_0', 5, 5), food_croissant=('лист3_0', 4, 1),
@@ -64,66 +66,77 @@ def grid(sheet, skin):
         if skin == 'winamp' and sheet == 'лист5_0': xs, ys = (41, 115, 188, 259, 332, 404), (45, 115, 188, 259, 332, 405)
     return [[round(v * 1024 / size) for v in line] for line in (xs, ys)]
 
-HOLES = {'own_cherry_tomatoes'} | {'food_' + n for n in ('shrimp teapot pretzel basket shallow_pan_of_food shopping_cart shopping_bags beer_mug '
-                                                       'lobster cherries').split()}   # фон виден и сквозь предмет
-CLEAR = {'food_bubbles', 'food_ice'}                         # прозрачное: фон снимаем осторожнее
 # лишнее рядом с предметом: (слева, сверху, справа, снизу) от середины клетки
-KEEP = {('sims', 'own_mozzarella'): (R, R, 52, R), ('sims', 'food_steaming_bowl'): (R, 30, R, R), ('pixel', 'food_tropical_drink'): (R, R, R, 63),
+KEEP = {('pixel', 'food_tropical_drink'): (R, R, R, 63),
         **{('winamp', 'food_' + n): (72, R, R, 66) for n in LIST5_ROW}}
 
-def is_background(skin, im, name, sheet):
-    """Winamp — чёрное, Pixel — ровный светлый; «Симс» — голубой фон любой яркости, то есть вместе с тенью"""
+def is_background(skin, im, sheet):
+    """Winamp — чёрное, Pixel — ровный светлый, «Симс» — голубой любой яркости, то есть вместе с тенью"""
     if skin == 'winamp':
-        return lambda p, x, y: max(p) < 62
+        return lambda p: max(p) < 62
     if skin == 'pixel' and sheet[4] != '5':                  # белые листы; у пятого фон розовый
-        return lambda p, x, y: min(p) > 232
-    if sheet.startswith('упаковки'):                        # розовая клетка со скруглёнными белыми углами, к низу светлее
-        def check(p, x, y):
-            if min(x, 2 * R - 1 - x) + min(y, 2 * R - 1 - y) < 34 and min(p) > 175:
-                return True
-            bg = im.getpixel((5 if x < R else 2 * R - 6, min(max(y, 30), 2 * R - 31)))
-            k = sum(a * b for a, b in zip(p, bg)) / sum(c * c for c in bg)
-            return 0.5 < k < 1.25 and sum(abs(a - k * b) for a, b in zip(p, bg)) < 40
-        return check
-    corner = [im.getpixel((x, y)) for y in (9, 2 * R - 10) for x in (9, 2 * R - 10)]   # фон неровный — считаем по углам клетки
+        return lambda p: min(p) > 232
+    bg = sorted((im.getpixel((x, y)) for y in (9, 2 * R - 10) for x in (9, 2 * R - 10)), key=sum)[2]
     if skin == 'pixel':
-        bg = sorted(corner, key=sum)[2]
-        return lambda p, x, y: max(abs(a - b) for a, b in zip(p, bg)) < 20
-    def check(p, x, y):
-        u, v = x / (2 * R), y / (2 * R)
-        bg = [(a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v for a, b, c, d in zip(*corner)]
+        return lambda p: max(abs(a - b) for a, b in zip(p, bg)) < 20
+    def check(p):
         k = sum(a * b for a, b in zip(p, bg)) / sum(c * c for c in bg)
-        if name in CLEAR:
-            return 0.96 < k < 1.04 and sum(abs(a - k * b) for a, b in zip(p, bg)) < 12
-        return (0.86 if name == 'food_blueberries' else 0.5) < k < 1.17 and sum(abs(a - k * b) for a, b in zip(p, bg)) < 36
+        return 0.5 < k < 1.17 and sum(abs(a - k * b) for a, b in zip(p, bg)) < 36
     return check
+
+SODA = [(0, 0), (100, 0), (100, 36), (96, 39), (87, 51), (86, 60), (88, 146), (88, 179), (0, 179)]
+def cell(skin, sheet, row, col):
+    """Клетка листа с запасом по краям, 180×180 точек листа"""
+    page = Image.open(root / f'Midjourney_{skin.title()}' / f'{sheet}.png').convert('RGB')
+    if sheet.startswith('упаковки'):                         # лист 3×3
+        third = page.width / 3
+        return page.crop([round(v) for v in (col * third, row * third, (col + 1) * third, (row + 1) * third)])
+    if not sheet.startswith('лист'):                         # отдельная картинка с одним предметом
+        im = Image.new('RGB', (2 * R, 2 * R), (255, 255, 255))
+        im.paste(page.resize((134, 134), Image.LANCZOS), (R - 67, R - 67))
+        return im
+    xs, ys = grid(sheet, skin)
+    im = Image.new('RGB', (2 * R, 2 * R), page.getpixel((min(xs[col] + R - 8, page.width - 6), max(ys[row] - R + 8, 4))))
+    im.paste(page, (R - xs[col], R - ys[row]))
+    if (skin, sheet, row, col) == ('sims', 'лист5_0', 5, 2):  # банка газировки: закрасить пакет сока слева
+        ImageDraw.Draw(im).polygon(SODA, fill=im.getpixel((170, 20)))
+        ImageDraw.Draw(im).rectangle((0, 173, 179, 179), fill=im.getpixel((170, 20)))
+    return im
+
+def save(im, alpha, skin, name, size):
+    im.putalpha(alpha)
+    im = im.crop(alpha.getbbox())
+    k = size * 0.955 / max(im.size)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    full = Image.new('RGBA', (size, size))
+    full.paste(im, ((size - im.width) // 2, (size - im.height) // 2))
+    full.save(public / skin / 'food' / f'{name}.webp', quality=86, method=6)
+
+def cut_by_mac(jobs):
+    """«Симс»: на голубом фоне есть белое, стекло и блики, поэтому предмет отделяет сама macOS (subject_mask.swift)"""
+    with TemporaryDirectory() as folder:
+        cells, masks, tool = (Path(folder) / n for n in ('cells', 'masks', 'tool'))
+        cells.mkdir()
+        masks.mkdir()
+        for skin, name, *place in jobs:
+            cell(skin, *place).resize((720, 720), Image.LANCZOS).save(cells / f'{name}.png', compress_level=1)
+        run(['swiftc', '-O', Path(__file__).with_name('subject_mask.swift'), '-o', tool], check=True)
+        run([tool, cells, masks], check=True)
+        for skin, name, *_ in jobs:
+            alpha = Image.open(masks / f'{name}.png').convert('L').point(lambda v: max(0, min(255, (v - 90) * 2)))   # без голубой каймы
+            save(Image.open(cells / f'{name}.png'), alpha, skin, name, 216)
 
 def cut(job):
     skin, name, sheet, row, col = job
-    page = Image.open(root / f'Midjourney_{skin.title()}' / f'{sheet}.png').convert('RGB')
-    if sheet.startswith('лист'):
-        xs, ys = grid(sheet, skin)
-    elif sheet.startswith('упаковки'):                       # лист 3×3
-        third = page.width / 3
-        page = page.crop([round(v) for v in (col * third, row * third, (col + 1) * third, (row + 1) * third)]).resize((2 * R, 2 * R), Image.LANCZOS)
-        row, col, xs, ys = 0, 0, [R], [R]
-    else:                                                    # отдельная картинка с одним предметом
-        page = page.resize((134, 134), Image.LANCZOS)
-        big = Image.new('RGB', (2 * R, 2 * R), (255, 255, 255))
-        big.paste(page, (R - 67, R - 67))
-        page, xs, ys = big, [R], [R]
-    im = Image.new('RGB', (2 * R, 2 * R), page.getpixel((min(xs[col] + R - 8, page.width - 6), max(ys[row] - R + 8, 4))))
-    im.paste(page, (R - xs[col], R - ys[row]))
-    n, px, free = 2 * R, im.load(), is_background(skin, im, name, sheet)
+    im = cell(skin, sheet, row, col)
+    n, px, free = 2 * R, im.load(), is_background(skin, im, sheet)
     border = [(i, j) for i in range(n) for j in (0, n - 1)] + [(j, i) for i in range(n) for j in (0, n - 1)]
-    if skin == 'sims' and name in HOLES:
-        border = [(i, j) for i in range(n) for j in range(n)]
-    outside, todo = set(), deque(p for p in border if free(px[p], *p))
+    outside, todo = set(), deque(p for p in border if free(px[p]))
     outside.update(todo)
     while todo:
         x, y = todo.popleft()
         for p in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if 0 <= p[0] < n and 0 <= p[1] < n and p not in outside and free(px[p], *p):
+            if 0 <= p[0] < n and 0 <= p[1] < n and p not in outside and free(px[p]):
                 outside.add(p)
                 todo.append(p)
     # пятна, которые касаются края клетки, — соседи; мелочь — пыль
@@ -141,18 +154,12 @@ def cut(job):
                     blob.append(p)
                     todo.append(p)
         core = sum(abs(x - R) < 66 and abs(y - R) < 66 for x, y in blob) / len(blob)
-        if len(blob) > (600 if sheet.startswith('упаковки') else 60) and core > (0.4 if sheet.startswith('упаковки') else 0.6):
+        if len(blob) > 60 and core > 0.6:
             for p in blob:
                 a[p] = 255
     if skin == 'sims':                                       # срезать голубую кайму и смягчить край
-        alpha = (alpha if name == 'food_cherries' else alpha.filter(ImageFilter.MinFilter(3))).filter(ImageFilter.GaussianBlur(0.7))
-    im.putalpha(alpha)
-    im = im.crop(alpha.getbbox())
-    k = 126 / max(im.size)
-    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
-    full = Image.new('RGBA', (SIZE, SIZE))
-    full.paste(im, ((SIZE - im.width) // 2, (SIZE - im.height) // 2))
-    full.save(public / skin / 'food' / f'{name}.webp', quality=86, method=6)
+        alpha = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.7))
+    save(im, alpha, skin, name, 132)
 
 if __name__ == '__main__':
     skins = [a for a in sys.argv[3:] if a in SETS] or list(SETS)
@@ -165,8 +172,11 @@ if __name__ == '__main__':
         where = {name: (f'лист{n}_{page}', *divmod(i, 6)) for n, page in pages.items() for i, name in enumerate(names[n])}
         where.update(better)
         cuts += [(skin, name, *place) for name, place in where.items() if place and (not only or name in only)]
+    by_mac = [job for job in cuts if job[0] == 'sims' and job[1] != 'food_paw_prints']   # у следов macOS теряет подушечки
+    if by_mac:
+        cut_by_mac(by_mac)
     with Pool(4) as pool:
-        pool.map(cut, cuts)
+        pool.map(cut, [job for job in cuts if job not in by_mac])
     for skin in skins:
         folder = public / skin / 'food'
         for name, own in SAME.items():

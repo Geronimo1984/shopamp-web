@@ -1,3 +1,4 @@
+import { useRef, useState } from 'preact/hooks'
 import { useStore } from '../app'
 import { MAC_ICONS, PX_ART } from '../art'
 import type { SkinID } from '../data'
@@ -5,6 +6,7 @@ import { SKINS } from '../skins/list'
 import { PX_PALETTE } from '../skins/pixel-palette'
 import { Bolt, haptic } from '../winamp/parts'
 import { Bitmap, Plumbob } from './icons'
+import { prepareSkin } from './ready'
 import { Button, Dialog } from './windows'
 
 /** Мини-значок скина */
@@ -23,6 +25,14 @@ const TITLES: Record<SkinID, string> = { winamp: 'SKIN BROWSER', aero: 'Выбо
 
 export function SkinBrowser() {
   const store = useStore(), { skin } = store, close = () => store.show({ isChoosingSkin: false })
+  const [opening, setOpening] = useState<SkinID>(), latest = useRef<SkinID | undefined>(undefined)
+  const open = (id: SkinID) => {
+    haptic()
+    latest.current = id
+    setOpening(id)
+    // пока грузится, могли нажать другой скин или закрыть окно
+    void prepareSkin(store, id).catch(() => {}).then(() => { if (latest.current === id && store.ui.isChoosingSkin) store.setSkin(id) })
+  }
   return (
     <Dialog title={TITLES[skin]} onClose={close} plain class="skin-browser">
       {skin === 'winamp' && <b class="caption">ВЫБЕРИТЕ СКИН</b>}
@@ -33,7 +43,7 @@ export function SkinBrowser() {
         {SKINS.map(({ id, title, subtitle }, i) => {
           const current = id === skin
           return (
-            <button type="button" key={id} class={`press skin-row ${current ? 'current' : ''}`} aria-pressed={current} onClick={() => { haptic(); store.setSkin(id) }}>
+            <button type="button" key={id} class={`press skin-row ${current ? 'current' : ''}`} aria-pressed={current} aria-busy={opening === id} onClick={() => open(id)}>
               {skin === 'mac' && <span class={`mac-check ${current ? 'on' : ''}`} />}
               <SkinBadge skin={id} />
               <span><span>{skin === 'winamp' && `${i + 1}. `}{title}</span><small>{subtitle}</small></span>

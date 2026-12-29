@@ -4,10 +4,9 @@ import { useStore } from '../app'
 import { HELP, HELP_COMMON } from '../data'
 import { skinById } from '../skins/list'
 import type { MenuAction, SkinMenu } from '../store'
-import { FOOD_SKINS, ownFood } from './food'
 import { haptic, SkinButton, TitleBar } from '../winamp/parts'
 import { Icon, Plumbob, XPFlag } from './icons'
-import { oneBit } from './onebit'
+import { dotKey, foodUrl, isLoaded, macDots, pixelate, pixelated } from './ready'
 
 interface DialogProps { title: string; onClose: () => void; plain?: boolean; class?: string; children: ComponentChildren }
 
@@ -66,25 +65,17 @@ export function Button({ primary, class: cls = '', onClick, children, label, anc
     onClick={() => { haptic(); onClick() }}><span>{children}</span></button>
 }
 
-/** Картинки из крупных точек, растягиваются без сглаживания: на Mac — чёрно-белые */
-const pixelated = new Map<string, string>()
-function pixelate(img: HTMLImageElement, key: string, dots: number, color: boolean) {
-  if (img.src.startsWith('data:')) return
-  const c = document.createElement('canvas')
-  c.width = c.height = dots
-  const g = c.getContext('2d')!
-  g.imageSmoothingQuality = 'high'
-  g.drawImage(img, 0, 0, dots, dots)
-  oneBit(g, dots, dots, color)
-  pixelated.set(key, c.toDataURL())
-  img.src = pixelated.get(key)!
-}
-
 export const FoodIcon = ({ name, asset, size }: { name: string; asset?: string; size: number }) => {
-  const store = useStore(), { skin } = store, mac = skin === 'mac', color = mac && store.ui.isShopping, dots = mac ? (size > 44 ? 52 : 34) : 0, own = FOOD_SKINS.includes(skin)
-  const url = `./${own ? `${skin}/` : ''}food/${asset ?? ((own && !store.hasOwnIcon(name) && ownFood(name)) || store.icon(name))}.webp`, key = `${skin} ${dots} ${color} ${url}`
-  return <img class="food" key={key} src={(dots && pixelated.get(key)) || url} width={size} height={size} alt="" draggable={false} loading="lazy"
-    onLoad={dots ? e => pixelate(e.currentTarget, key, dots, color) : undefined} />
+  const store = useStore(), { skin } = store, url = foodUrl(store, skin, name, asset)
+  const dots = skin === 'mac' ? macDots(size) : 0, color = store.ui.isShopping, key = dotKey(url, dots, color), dotted = dots ? pixelated.get(key) : undefined
+  // на Mac цветная картинка не видна, пока не станет точечной
+  return <img class="food" key={key} src={dotted ?? url} width={size} height={size} alt="" draggable={false} decoding="sync" loading={isLoaded(url) ? 'eager' : 'lazy'}
+    style={dots && !dotted ? { visibility: 'hidden' } : undefined}
+    onLoad={dots ? e => {
+      const img = e.currentTarget
+      if (!img.src.startsWith('data:')) img.src = pixelate(img, url, dots, color)
+      img.style.visibility = ''
+    } : undefined} />
 }
 
 // MARK: Меню

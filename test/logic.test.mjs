@@ -4,10 +4,10 @@ import { test } from 'node:test'
 import { build } from 'esbuild'
 
 const { outputFiles } = await build({
-  stdin: { contents: "export * from './src/store'; export * as L from './src/logic'; export { demoStore } from './src/demo'; export { ownFood } from './src/ui/food'", resolveDir: process.cwd() },
+  stdin: { contents: "export * from './src/store'; export * as L from './src/logic'; export { demoStore } from './src/demo'; export { ownFood, hasFood, iconChoice } from './src/ui/food'", resolveDir: process.cwd() },
   bundle: true, write: false, format: 'esm',
 })
-const { ShopStore, L, demoStore, ownFood } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'))
+const { ShopStore, L, demoStore, ownFood, hasFood, iconChoice } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'))
 
 const fakeStorage = (initial = {}) => {
   const m = new Map(Object.entries(initial))
@@ -162,14 +162,35 @@ test('Свои значки: точные по названию, общие не
     'Тыквенные семечки': 'own_pumpkin_seeds', 'Селёдка': 'own_herring', 'Тилапия, рыбное филе': 'own_fish_fillet', 'Помидоры черри': 'own_cherry_tomatoes', 'Сыр': undefined, 'Творог 5%': 'own_cottage_cheese' }
   for (const [name, icon] of Object.entries(cases)) assert.equal(ownFood(name), icon, name)
   assert.equal(L.guessIcon('Шоколад'), 'food_chocolate_bar')
+  assert.equal(L.guessIcon('Селёдка'), 'food_fish')
 })
 
 test('Свои значки: у каждого есть картинка во всех трёх скинах', () => {
   const names = readFileSync('src/ui/food.ts', 'utf8').match(/'(own|food)_\w+'/g).map(n => n.slice(1, -1))
-  for (const n of names) for (const skin of ['winamp', 'sims', 'pixel']) assert.ok(existsSync(`public/${skin}/food/${n}.webp`), `${skin}: ${n}`)
+  const only = { own_flour: 'winamp', own_chamomile: 'winamp', own_soda_can: 'sims' }   // нарисованы для одного скина
+  for (const n of names) for (const skin of only[n] ? [only[n]] : ['winamp', 'sims', 'pixel']) assert.ok(existsSync(`public/${skin}/food/${n}.webp`), `${skin}: ${n}`)
 })
 
 test('Свои значки: полный набор во всех трёх скинах', () => {
   const common = readdirSync('public/food').filter(f => f.endsWith('.webp'))
   for (const skin of ['winamp', 'sims', 'pixel']) for (const f of common) assert.ok(existsSync(`public/${skin}/food/${f}`), `${skin}: ${f}`)
+})
+
+test('Выбор иконки: точные значки есть, одинаковых картинок нет, все файлы на месте', () => {
+  const common = readdirSync('public/food').filter(f => f.startsWith('food_')).map(f => f.slice(0, -5))
+  assert.deepEqual(iconChoice('mac', common), common)
+  for (const skin of ['winamp', 'sims', 'pixel']) {
+    const shown = iconChoice(skin, common), pictures = shown.map(a => readFileSync(`public/${skin}/food/${a}.webp`).toString('base64'))
+    assert.ok(shown.includes('own_mustard') && shown.includes('own_herring'))
+    assert.equal(new Set(pictures).size, shown.length, skin)
+  }
+})
+
+test('Предметы одного скина: подставляются по названию только там, где нарисованы', () => {
+  assert.equal(ownFood('Мука пшеничная', 'winamp'), 'own_flour')
+  assert.equal(ownFood('Сахар', 'winamp'), 'own_flour')
+  assert.equal(ownFood('Печенье без сахара', 'winamp'), undefined)
+  assert.equal(ownFood('Мука', 'sims'), undefined)
+  assert.equal(ownFood('Лимонад', 'sims'), 'own_soda_can')
+  assert.ok(hasFood('own_flour', 'winamp') && !hasFood('own_flour', 'pixel') && !hasFood('own_mustard', 'mac') && hasFood('food_egg', 'mac'))
 })

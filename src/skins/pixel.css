@@ -200,11 +200,11 @@
 .pixel .shelf-strip i { right: 1px; bottom: 3px; border-radius: 0; background: var(--pink); color: #fff; }
 /* широкая карточка: слева картинка в рамке, справа название на плашке и кнопка */
 .pixel .shelf-stage::before { content: none; }
-.pixel .shelf-card { left: calc(50% - 150px); top: calc(100% - 182px); width: 300px; height: 174px; display: grid; grid-template: auto 1fr 50px / 116px 1fr; gap: 6px 12px; padding: 18px 18px 18px 16px; color: var(--navy); border: 0 solid; border-radius: 0; background: none; box-shadow: none; border-image: url("/pixel/panel.webp") 6 fill / 15px; }
+.pixel .shelf-card { left: calc(50% - 150px); top: calc(100% - 182px); width: 300px; height: 174px; display: grid; grid-template: max-content minmax(18px, 1fr) 50px / 116px 1fr; gap: 6px 12px; padding: 18px 18px 18px 16px; color: var(--navy); border: 0 solid; border-radius: 0; background: none; box-shadow: none; border-image: url("/pixel/panel.webp") 6 fill / 15px; }
 .pixel .shelf-card .food { grid-row: 1 / 4; width: 116px; height: 122px; padding: 13px 13px 17px; object-fit: contain; border: 0 solid; border-image: url("/pixel/panel_red.webp") 6 fill / 14px; }
-.pixel .shelf-name.long { padding-block: 4px; font-size: 12.500px; }
-.pixel .shelf-name { align-self: start; justify-self: stretch; padding: 6px 8px; font-size: 16px; font-weight: 700; color: #33339C; background: #DDB3EE; }
-.pixel .shelf-info { align-self: center; padding-left: 4px; font-size: 14px; font-weight: 700; }
+.pixel .shelf-name.long { padding-block: 3px 5px; font-size: 12.500px; }
+.pixel .shelf-name { align-self: start; justify-self: stretch; padding: 5px 8px 7px; font-size: 16px; font-weight: 700; text-align: left; color: #33339C; background: #DDB3EE; }
+.pixel .shelf-info { align-self: center; padding-left: 8px; font-size: 14px; font-weight: 700; }
 .pixel .shelf-move { align-self: end; min-height: 50px; margin: 0; padding-bottom: 5px; font: 10px/1 var(--head); text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 2px 2px 0 rgb(38 36 99 / .55); border: 0 solid; border-image: url("/pixel/key_pink.webp") 34 fill / 15px; }
 .pixel .in-cart .shelf-move { border-image-source: url("/pixel/key_blue.webp"); }
 /* название отдела — ярлычок на верхнем крае карточки */

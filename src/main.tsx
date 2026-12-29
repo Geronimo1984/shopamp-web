@@ -3,6 +3,7 @@ import { App } from './app'
 import { demoStore } from './demo'
 import { skinById } from './skins/list'
 import { ShopStore } from './store'
+import { prepareSkin } from './ui/ready'
 import './style.css'
 import './ui/shelf.css'
 import './skins/mac.css'
@@ -18,7 +19,12 @@ function localStore(): Storage | undefined {
 const query = new URLSearchParams(location.search), demo = query.has('demo')
 const store = demo ? demoStore() : new ShopStore(localStore())
 if (demo) store.setSkin(skinById(query.get('skin') ?? 'winamp').id)
-render(<App store={store} />, document.getElementById('app')!)
+// фон сразу цвета скина, сам скин — когда загружены его картинки
+document.documentElement.style.background = document.body.style.background = skinById(store.skin).bar
+void prepareSkin(store, store.skin).catch(e => console.warn('Скин открыт без подготовки:', e)).then(() => {
+  document.documentElement.style.background = document.body.style.background = ''
+  render(<App store={store} />, document.getElementById('app')!)
+})
 
 if (!demo) {
   store.becameActive()

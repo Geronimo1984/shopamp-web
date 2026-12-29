@@ -148,8 +148,9 @@ export function guessCategory(name: string): Category {
 }
 
 export function guessIcon(name: string): string {
-  const n = name.toLowerCase()
-  return ICON_TABLE.find(e => e.keys.some(k => n.includes(k)))?.fluent ?? 'food_shopping_cart'
+  const n = name.toLowerCase(), plain = n.replace(/ё/g, 'е')
+  if (/^(селедк|сельд)/.test(plain)) return 'food_fish'          // в словаре с айфона селёдки нет
+  return ICON_TABLE.find(e => e.keys.some(k => n.includes(k) || plain.includes(k)))?.fluent ?? 'food_shopping_cart'
 }
 
 // MARK: Деньги

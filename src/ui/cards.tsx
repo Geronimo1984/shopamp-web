@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { useStore } from '../app'
 import { ICON_CATALOG } from '../data'
+import { FOOD_SKINS, iconChoice, ownFood } from './food'
 import { daysLeft, guessIcon, interval, key, lastPurchase, parsePrice, priceText, priceTrend, rub, toDate } from '../logic'
 import type { ItemMemory } from '../logic'
 import { useRowGestures } from './drag'
@@ -116,8 +117,8 @@ export function IconPicker({ name }: { name: string }) {
     <Dialog title={`Иконка · ${name}`} onClose={close}>
       <p class="hint">Выберите картинку для товара. «Авто» — подбор по названию.</p>
       <div class="scroll icon-grid">
-        <button type="button" class={`press tile ${current ? '' : 'on'}`} onClick={() => pick()}><FoodIcon name={name} asset={guessIcon(name)} size={40} /><small>Авто</small></button>
-        {ICON_CATALOG.map(a => <button type="button" key={a} class={`press tile ${current === a ? 'on' : ''}`} aria-label={a.slice(5).replace(/_/g, ' ')}
+        <button type="button" class={`press tile ${current ? '' : 'on'}`} onClick={() => pick()}><FoodIcon name={name} asset={(FOOD_SKINS.includes(store.skin) && ownFood(name, store.skin)) || guessIcon(name)} size={40} /><small>Авто</small></button>
+        {iconChoice(store.skin, ICON_CATALOG).map(a => <button type="button" key={a} class={`press tile ${current === a ? 'on' : ''}`} aria-label={a.slice(5).replace(/_/g, ' ')}
           onClick={() => pick(a)}><FoodIcon name={name} asset={a} size={40} /></button>)}
       </div>
     </Dialog>
